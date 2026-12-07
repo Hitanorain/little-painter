@@ -31,9 +31,16 @@ fs.mkdirSync(outDir, { recursive: true });
 // 朗读前整理文字：去掉表情和书名号，破折号、省略号换成停顿
 const clean = t => t.replace(/[「」]/g, '').replace(/——|—|……|…/g, '，').replace(/[\u{1F300}-\u{1FAFF}☀-➿️]/gu, '').trim();
 const esc = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-const ssml = t => `<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xmlns:mstts='https://www.w3.org/2001/mstts' xml:lang='zh-CN'>` +
-  `<voice name='${VOICE.name}'><mstts:express-as style='${VOICE.style}' styledegree='${VOICE.degree}'>` +
-  `<prosody rate='${VOICE.rate}' pitch='${VOICE.pitch}'>${esc(clean(t))}</prosody></mstts:express-as></voice></speak>`;
+// 'en:' 开头的句子用英语声音（Jenny，放慢一点，单个字母按字母名读）；也放在 voice/zh/ 里，文件名照样是哈希
+const EN = { name: 'en-US-JennyNeural', style: 'friendly', degree: '1.2', rate: '-12%', pitch: '+2%' };
+const ssml = t => {
+  const en = t.startsWith('en:'), v = en ? EN : VOICE, lang = en ? 'en-US' : 'zh-CN';
+  let body = esc(clean(en ? t.slice(3) : t));
+  if (en && /^[A-Z]\.?$/.test(body)) body = `<say-as interpret-as="characters">${body[0]}</say-as>`;
+  return `<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xmlns:mstts='https://www.w3.org/2001/mstts' xml:lang='${lang}'>` +
+    `<voice name='${v.name}'><mstts:express-as style='${v.style}' styledegree='${v.degree}'>` +
+    `<prosody rate='${v.rate}' pitch='${v.pitch}'>${body}</prosody></mstts:express-as></voice></speak>`;
+};
 
 let made = 0, failed = 0;
 for (const t of lines) {

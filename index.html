@@ -37,6 +37,12 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;paddin
 @media (max-width:520px){.lvgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .lvcard{position:relative;background:var(--card);border-radius:22px;padding:10px 10px 12px;box-shadow:0 4px 0 var(--edge),0 10px 22px rgba(120,80,30,.08);text-align:left;transition:transform .12s}
 .lvcard:active{transform:scale(.97)}
+.lvgrid.small{grid-template-columns:repeat(auto-fill,minmax(132px,1fr));max-width:none;gap:14px}
+.wcard .nm{font-size:22px;align-items:baseline}
+.wcard .nm small{font-size:13px;color:var(--soft);font-weight:700}
+.tabs{display:flex;gap:10px;max-width:1100px;margin:8px auto 0;padding:0 28px}
+.tabs button{flex:1;max-width:220px;padding:12px 10px;border-radius:18px;background:#fff;font-weight:800;font-size:18px;box-shadow:0 3px 0 var(--edge)}
+.tabs button.on{background:linear-gradient(#ffa457,#ff8a3d);color:#fff;box-shadow:0 3px 0 #d96a22}
 .lvcard canvas{width:100%;aspect-ratio:1;border-radius:16px;background:#fffdf7;display:block}
 .lvcard .nm{font-weight:800;font-size:17px;margin:8px 4px 0;display:flex;justify-content:space-between;align-items:center;gap:6px}
 .lvcard .meta{font-size:13px;color:var(--soft);margin:3px 4px 0;display:flex;justify-content:space-between}
@@ -170,7 +176,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;paddin
     <div class="logo">✏️</div>
     <div class="grow">
       <h1>小画家临摹本<small>Little Painter</small></h1>
-      <p>跟着虚线描一描、涂一涂，一步一步画出漂亮的画！</p>
+      <p>描一描、涂一涂、写一写：一步一步画出漂亮的画，写出数字、字母和单词！</p>
       <span id="cacheBadge" hidden></span>
     </div>
     <div class="hbtns">
@@ -178,6 +184,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;paddin
       <button class="btn" id="galBtn">🖼️ 我的画廊</button>
     </div>
   </header>
+  <div class="tabs" id="tabs"><button data-tab="draw">🎨 学画画</button><button data-tab="write">✏️ 学写字</button></div>
   <div id="chapters"></div>
   <div class="tipfoot">
     <b>怎么玩：</b>每张画分成几小步。先沿着<b>虚线</b>描出线条，从<b>绿色圆点</b>开始；再选颜色把<b>浅浅的色块</b>涂满。<b>魔法边框</b>会挡住涂出去的颜色，<b>磁力笔</b>会把线条轻轻吸到虚线上——画熟了可以把它们关掉挑战自己。卡住了就点 <b>💡</b> 看示范。<br>
@@ -209,7 +216,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;paddin
     </aside>
     <section class="boardWrap" id="boardWrap">
       <div id="board">
-        <canvas id="cv-sketch"></canvas><canvas id="cv-under"></canvas><canvas id="cv-line"></canvas><canvas id="cv-top"></canvas><canvas id="cv-guide"></canvas>
+        <canvas id="cv-deco"></canvas><canvas id="cv-sketch"></canvas><canvas id="cv-under"></canvas><canvas id="cv-line"></canvas><canvas id="cv-top"></canvas><canvas id="cv-guide"></canvas>
         <div id="touch"></div>
       </div>
     </section>
@@ -272,7 +279,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;paddin
 
 <script>
 'use strict';
-const VERSION = '1.2.0';
+const VERSION = '1.3.0';
 const ART = 600;               // 画纸坐标：600 × 600
 
 // LEVELS-BEGIN（从这里到 LEVELS-END 不碰 DOM，tools/make-voice.mjs 会在 node 里跑它来收集要朗读的句子）
@@ -536,14 +543,193 @@ const LEVELS = [
 LEVELS.forEach((lv, i) => { lv.idx = i; const ch = CHAPTERS[lv.ch]; lv.magnet = ch.magnet; lv.guide = ch.guide || 1; });
 const FREE = { id: 'free', free: true, name: '自由画板', icon: '🎨', idx: -1, magnet: 0, guide: 0, steps: [{ t: 'free', say: '想画什么就画什么！试试彩虹笔吧。', c: '#2f6fd6', s: 10, layer: 'line', d: [] }] };
 
+// ================= 写字本：数字、字母、单词 =================
+// 字形坐标：四线三格，第 1 线 y=0，第 2 线 y=50，第 3 线（基线）y=100，第 4 线 y=150。
+// 大写字母和数字占 0–100，小写字母 x 高 50–100，上伸到 0，下伸到 150。
+// 每个字是 { w: 宽度, s: [笔画…] }，笔画按书写顺序和方向写（只用绝对坐标的 M L C A 命令）。
+const GL = {
+  0: { w: 60, s: ['M30 0 A28 50 0 1 0 30 100 A28 50 0 1 0 30 0'] },
+  1: { w: 30, s: ['M15 0 L15 100'] },
+  2: { w: 62, s: ['M5 22 C8 6 20 0 32 0 C48 0 58 12 58 26 C58 46 32 70 3 100 L60 100'] },
+  3: { w: 62, s: ['M6 12 C14 3 23 0 32 0 C48 0 56 11 56 24 C56 38 44 48 28 48 C46 48 60 59 60 74 C60 90 47 100 30 100 C18 100 8 95 2 87'] },
+  4: { w: 64, s: ['M40 0 L3 66 L62 66', 'M46 24 L46 100'] },
+  5: { w: 62, s: ['M12 0 L8 45 C18 38 27 35 35 35 C51 36 60 50 60 67 C60 87 46 100 28 100 C17 100 8 95 2 88', 'M12 0 L56 0'] },
+  6: { w: 62, s: ['M52 7 C45 2 38 0 31 0 C12 0 2 28 2 60 C2 86 13 100 31 100 C49 100 60 87 60 70 C60 54 48 42 31 42 C17 42 6 50 2 62'] },
+  7: { w: 62, s: ['M2 0 L60 0 L22 100'] },
+  8: { w: 60, s: ['M30 0 C16 0 6 10 6 23 C6 37 18 44 30 50 C46 57 58 66 58 78 C58 92 46 100 30 100 C14 100 2 92 2 78 C2 66 14 57 30 50 C42 44 54 37 54 23 C54 10 44 0 30 0'] },
+  9: { w: 62, s: ['M58 15 C52 5 42 0 30 0 C13 0 2 13 2 28 C2 45 15 56 30 56 C46 56 58 45 58 28 L58 100'] },
+  A: { w: 70, s: ['M35 0 L2 100', 'M35 0 L68 100', 'M15 62 L55 62'] },
+  B: { w: 62, s: ['M4 0 L4 100', 'M4 0 L33 0 C49 0 56 11 56 24 C56 38 46 48 32 48 L4 48', 'M4 48 L36 48 C52 48 60 60 60 74 C60 90 50 100 34 100 L4 100'] },
+  C: { w: 64, s: ['M60 18 C52 6 42 0 32 0 C14 0 2 22 2 50 C2 78 14 100 32 100 C42 100 52 94 60 82'] },
+  D: { w: 64, s: ['M4 0 L4 100', 'M4 0 L28 0 C50 0 62 22 62 50 C62 78 50 100 28 100 L4 100'] },
+  E: { w: 56, s: ['M6 0 L6 100', 'M6 0 L54 0', 'M6 50 L44 50', 'M6 100 L54 100'] },
+  F: { w: 54, s: ['M6 0 L6 100', 'M6 0 L52 0', 'M6 50 L42 50'] },
+  G: { w: 66, s: ['M60 18 C52 6 42 0 32 0 C14 0 2 22 2 50 C2 78 14 100 32 100 C46 100 58 92 62 78 L62 56 L38 56'] },
+  H: { w: 64, s: ['M4 0 L4 100', 'M60 0 L60 100', 'M4 50 L60 50'] },
+  I: { w: 32, s: ['M16 0 L16 100', 'M2 0 L30 0', 'M2 100 L30 100'] },
+  J: { w: 52, s: ['M46 0 L46 72 C46 90 36 100 24 100 C12 100 4 92 2 80'] },
+  K: { w: 60, s: ['M4 0 L4 100', 'M56 0 L4 60', 'M22 42 L58 100'] },
+  L: { w: 50, s: ['M6 0 L6 100 L50 100'] },
+  M: { w: 78, s: ['M4 0 L4 100', 'M4 0 L39 70 L74 0', 'M74 0 L74 100'] },
+  N: { w: 64, s: ['M4 0 L4 100', 'M4 0 L60 100', 'M60 0 L60 100'] },
+  O: { w: 72, s: ['M36 0 A34 50 0 1 0 36 100 A34 50 0 1 0 36 0'] },
+  P: { w: 58, s: ['M4 0 L4 100', 'M4 0 L32 0 C48 0 58 12 58 26 C58 40 48 52 32 52 L4 52'] },
+  Q: { w: 74, s: ['M36 0 A34 50 0 1 0 36 100 A34 50 0 1 0 36 0', 'M44 70 L70 104'] },
+  R: { w: 60, s: ['M4 0 L4 100', 'M4 0 L32 0 C48 0 58 12 58 26 C58 40 48 52 32 52 L4 52', 'M28 52 L60 100'] },
+  S: { w: 60, s: ['M56 14 C50 5 40 0 30 0 C14 0 4 10 4 24 C4 40 18 45 30 49 C46 54 58 60 58 76 C58 92 46 100 30 100 C18 100 6 94 2 84'] },
+  T: { w: 64, s: ['M32 0 L32 100', 'M2 0 L62 0'] },
+  U: { w: 62, s: ['M4 0 L4 66 C4 88 16 100 31 100 C46 100 58 88 58 66 L58 0'] },
+  V: { w: 68, s: ['M2 0 L34 100 L66 0'] },
+  W: { w: 92, s: ['M2 0 L24 100 L46 30 L68 100 L90 0'] },
+  X: { w: 62, s: ['M4 0 L58 100', 'M58 0 L4 100'] },
+  Y: { w: 66, s: ['M2 0 L33 50', 'M64 0 L33 50 L33 100'] },
+  Z: { w: 62, s: ['M4 0 L58 0 L4 100 L58 100'] },
+  a: { w: 52, s: ['M48 75 A23 25 0 1 0 2 75 A23 25 0 1 0 48 75', 'M48 50 L48 100'] },
+  b: { w: 52, s: ['M4 0 L4 100', 'M4 75 A23 25 0 1 1 50 75 A23 25 0 1 1 4 75'] },
+  c: { w: 46, s: ['M44 58 C38 52 32 50 25 50 C12 50 2 61 2 75 C2 89 12 100 25 100 C32 100 38 98 44 92'] },
+  d: { w: 52, s: ['M48 75 A23 25 0 1 0 2 75 A23 25 0 1 0 48 75', 'M48 0 L48 100'] },
+  e: { w: 48, s: ['M4 75 L46 75 C46 60 36 50 25 50 C12 50 2 61 2 75 C2 89 12 100 25 100 C34 100 40 97 45 91'] },
+  f: { w: 36, s: ['M33 6 C29 2 25 0 21 0 C13 0 9 6 9 16 L9 100', 'M0 52 L30 52'] },
+  g: { w: 52, s: ['M48 75 A23 25 0 1 0 2 75 A23 25 0 1 0 48 75', 'M48 50 L48 128 C48 142 38 150 26 150 C16 150 8 146 4 140'] },
+  h: { w: 52, s: ['M4 0 L4 100', 'M4 70 C8 58 16 50 26 50 C40 50 48 58 48 72 L48 100'] },
+  i: { w: 16, s: ['M8 50 L8 100', 'M8 27 L8 31'] },
+  j: { w: 30, s: ['M24 50 L24 130 C24 144 16 150 8 150 C4 150 2 149 0 146', 'M24 27 L24 31'] },
+  k: { w: 46, s: ['M4 0 L4 100', 'M42 50 L4 80', 'M18 70 L44 100'] },
+  l: { w: 14, s: ['M7 0 L7 100'] },
+  m: { w: 80, s: ['M4 50 L4 100', 'M4 68 C8 56 14 50 22 50 C34 50 40 58 40 70 L40 100', 'M40 68 C44 56 50 50 58 50 C70 50 76 58 76 70 L76 100'] },
+  n: { w: 52, s: ['M4 50 L4 100', 'M4 70 C8 58 16 50 26 50 C40 50 48 58 48 72 L48 100'] },
+  o: { w: 52, s: ['M26 50 A24 25 0 1 0 26 100 A24 25 0 1 0 26 50'] },
+  p: { w: 52, s: ['M4 50 L4 150', 'M4 75 A23 25 0 1 1 50 75 A23 25 0 1 1 4 75'] },
+  q: { w: 52, s: ['M48 75 A23 25 0 1 0 2 75 A23 25 0 1 0 48 75', 'M48 50 L48 150'] },
+  r: { w: 40, s: ['M4 50 L4 100', 'M4 70 C8 58 16 50 26 50 C32 50 36 52 40 55'] },
+  s: { w: 42, s: ['M38 56 C34 52 28 50 22 50 C12 50 5 55 5 63 C5 72 14 74 22 76 C32 78 39 82 39 89 C39 96 31 100 21 100 C13 100 6 97 2 92'] },
+  t: { w: 36, s: ['M16 12 L16 90 C16 96 20 100 26 100 C30 100 33 99 35 97', 'M2 50 L32 50'] },
+  u: { w: 52, s: ['M4 50 L4 78 C4 92 13 100 25 100 C37 100 48 92 48 78', 'M48 50 L48 100'] },
+  v: { w: 50, s: ['M2 50 L25 100 L48 50'] },
+  w: { w: 72, s: ['M2 50 L18 100 L36 62 L54 100 L70 50'] },
+  x: { w: 48, s: ['M4 50 L44 100', 'M44 50 L4 100'] },
+  y: { w: 52, s: ['M2 50 L26 100', 'M50 50 L14 150'] },
+  z: { w: 48, s: ['M4 50 L44 50 L4 100 L44 100'] },
+};
+// 把字形笔画平移缩放到画纸上
+const tf = (d, ox, oy, k) => d.replace(/([MLCA])([^MLCAZ]*)/g, (m, c, args) => {
+  const n = args.trim().split(/[\s,]+/).filter(Boolean).map(Number), o = [];
+  if (c === 'A') for (let i = 0; i < n.length; i += 7) o.push(f(n[i] * k), f(n[i + 1] * k), n[i + 2], n[i + 3], n[i + 4], f(ox + n[i + 5] * k), f(oy + n[i + 6] * k));
+  else for (let i = 0; i < n.length; i += 2) o.push(f(ox + n[i] * k), f(oy + n[i + 1] * k));
+  return c + o.join(' ') + ' ';
+}).trim();
+const cap = s => s[0].toUpperCase() + s.slice(1);
+const INK = ['#e8453c', '#ff8c1a', '#d99a00', '#3fa34d', '#2f8fd6', '#8b5cd6'];
+const SAY_BIG = '先写大写字母。从绿色圆点开始，跟着箭头写。', SAY_SMALL = '再写小写的', SAY_START = '从绿色圆点开始，跟着箭头写。', SAY_WORD = '我们来写这个单词：';
+const WRITE_SECS = [
+  { name: '数字 0–9', sub: '先写数字，再数一数、涂一涂', col: '#ff9f43' },
+  { name: '字母 A–Z', sub: '大写和小写一起写，还认识一个英语单词', col: '#4fb6e3' },
+  { name: '简单单词', sub: '一个字母一个字母地拼出单词', col: '#74c461' },
+];
+const WRITE_BASE = { kind: 'write', magnet: .55, guide: 1, ghost: true, auto: true };
+
+// 写字页的背景：四线三格和图片（运行时才调用，用到下面的 drawArt）
+function drawGrid(ctx, top, unit, x0, x1, n) {
+  ctx.save(); ctx.lineWidth = 2;
+  for (let i = 0; i < n; i++) {
+    const y = top + i * unit;
+    ctx.strokeStyle = i === 2 ? 'rgba(232,110,110,.55)' : 'rgba(110,160,215,.55)'; ctx.setLineDash(i === 1 ? [10, 8] : []);
+    ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke();
+  }
+  ctx.restore();
+}
+function drawPic(ctx, pic, x, y, size) {
+  ctx.save();
+  if (pic.lv) { ctx.translate(x - size / 2, y - size / 2); ctx.scale(size / ART, size / ART); drawArt(ctx, BYID[pic.lv], false); }
+  else { ctx.font = `${Math.round(size * .78)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(pic.e, x, y + size * .04); }
+  ctx.restore();
+}
+function drawLabel(ctx, text, x, y, size, color, align = 'left') {
+  ctx.save(); ctx.font = `700 ${size}px ui-rounded,"Arial Rounded MT Bold","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif`;
+  ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.fillText(text, x, y); ctx.restore();
+}
+
+const NUMS = [['zero', '零'], ['one', '一'], ['two', '二'], ['three', '三'], ['four', '四'], ['five', '五'], ['six', '六'], ['seven', '七'], ['eight', '八'], ['nine', '九']];
+const DIGITS = NUMS.map(([en, zh], n) => {
+  const g = GL[n], k = 2, top = 200, x = 155 - g.w * k / 2, col = '#ff7a1a';
+  const steps = g.s.map((d, j) => ln(col, 13, tf(d, x, top, k), j ? `数字 ${n} · 第 ${j + 1} 笔` : `写数字 ${n}：从绿点开始，跟着箭头写。`, { voice: j ? [] : [`这是数字${zh}。`, 'en:' + cap(en) + '.', SAY_START], num: j + 1 }));
+  if (n) {
+    const dots = []; for (let i = 0; i < n; i++) dots.push(C(345 + (i % 5) * 50, 255 + Math.floor(i / 5) * 80, 21));
+    steps.push(fl('#ffb648', dots, `数一数：给 ${n} 个圆圈都涂上颜色。`, { voice: [`数一数，给${n === 2 ? '两' : zh}个圆圈都涂上颜色。`], s: 22 }));
+  }
+  return { ...WRITE_BASE, id: 'n' + n, sec: 0, label: String(n), sub: en, name: `数字 ${n}`, icon: '🔢', steps,
+    lesson: [`${n} · ${en} · ${zh}`, n ? `${n} 读作「${zh}」，英语是 ${en}。数一数，上面有 ${n} 个苹果！` : '0 读作「零」，英语是 zero，意思是一个也没有——盘子里空空的。'],
+    lessonVoice: [`数字${zh}，`, 'en:' + cap(en) + '.'],
+    deco(ctx) {
+      drawGrid(ctx, top, 100, 40, 270, 3);
+      if (n) { const sz = n > 6 ? 44 : 54; for (let i = 0; i < n; i++) drawPic(ctx, { e: '🍎' }, 300 + (i - (n - 1) / 2) * (sz + 4), 70, sz); }
+      else drawPic(ctx, { e: '🍽️' }, 300, 70, 70);
+      drawLabel(ctx, `${n} · ${en} · ${zh}`, 300, 140, 30, '#8f7a68', 'center');
+    } };
+});
+
+const ABC = [['apple', '苹果', { lv: 'apple' }], ['balloon', '气球', { lv: 'balloons' }], ['cat', '猫', { lv: 'cat' }], ['dog', '小狗', { e: '🐶' }], ['egg', '鸡蛋', { e: '🥚' }],
+  ['fish', '鱼', { lv: 'fish' }], ['grapes', '葡萄', { e: '🍇' }], ['house', '房子', { lv: 'house' }], ['ice cream', '冰淇淋', { lv: 'icecream' }], ['juice', '果汁', { e: '🧃' }],
+  ['kite', '风筝', { e: '🪁' }], ['lion', '狮子', { e: '🦁' }], ['moon', '月亮', { e: '🌙' }], ['nose', '鼻子', { e: '👃' }], ['orange', '橙子', { e: '🍊' }],
+  ['pig', '小猪', { e: '🐷' }], ['queen', '女王', { e: '👑' }], ['rainbow', '彩虹', { lv: 'rainbow' }], ['sun', '太阳', { lv: 'sun' }], ['tree', '树', { e: '🌳' }],
+  ['umbrella', '雨伞', { e: '☂️' }], ['violin', '小提琴', { e: '🎻' }], ['watermelon', '西瓜', { e: '🍉' }], ['fox', '狐狸', { e: '🦊' }], ['yo-yo', '悠悠球', { e: '🪀' }], ['zebra', '斑马', { e: '🦓' }]];
+const LETTERS = ABC.map(([word, zh, pic], i) => {
+  const U = String.fromCharCode(65 + i), l = U.toLowerCase(), gu = GL[U], gl = GL[l], k = 2, top = 200, gap = 36;
+  const phrase = U === 'X' ? `X is in fox` : `${U} is for ${word}`;
+  let x = 300 - (gu.w + gap + gl.w) * k / 2; const steps = [];
+  gu.s.forEach((d, j) => steps.push(ln('#2f6fd6', 13, tf(d, x, top, k), j ? `大写 ${U} · 第 ${j + 1} 笔` : `先写大写字母 ${U}：从绿点开始，跟着箭头写。`, { voice: j ? [] : ['en:' + U, SAY_BIG], num: j + 1 })));
+  x += (gu.w + gap) * k;
+  gl.s.forEach((d, j) => steps.push(ln('#e8453c', 13, tf(d, x, top, k), j ? `小写 ${l} · 第 ${j + 1} 笔` : `再写小写字母 ${l}。`, { voice: j ? [] : [SAY_SMALL, 'en:' + U], num: j + 1 })));
+  return { ...WRITE_BASE, id: 'L' + U, sec: 1, label: U + l, sub: word, name: `字母 ${U}${l}`, icon: '🔤', steps,
+    lesson: [`${U}${l} · ${word}`, U === 'X' ? `fox 的最后一个字母就是 x！fox 就是「${zh}」。` : `${phrase}！${word} 就是「${zh}」。`],
+    lessonVoice: ['en:' + phrase + '.', `${zh}。`],
+    deco(ctx) {
+      drawGrid(ctx, top, 100, 30, 570, 4);
+      drawPic(ctx, pic, 100, 100, 130);
+      drawLabel(ctx, phrase, 185, 80, 40, '#2f6fd6');
+      drawLabel(ctx, zh, 187, 132, 28, '#8f7a68');
+    } };
+});
+
+const WORD_DEF = [['sun', '太阳', { lv: 'sun' }], ['cat', '猫', { lv: 'cat' }], ['dog', '小狗', { e: '🐶' }], ['egg', '鸡蛋', { e: '🥚' }], ['pig', '小猪', { e: '🐷' }],
+  ['fish', '鱼', { lv: 'fish' }], ['moon', '月亮', { e: '🌙' }], ['star', '星星', { e: '⭐' }], ['tree', '树', { e: '🌳' }], ['cake', '蛋糕', { e: '🎂' }],
+  ['apple', '苹果', { lv: 'apple' }], ['house', '房子', { lv: 'house' }], ['chick', '小鸡', { lv: 'chick' }], ['rocket', '火箭', { lv: 'rocket' }], ['rainbow', '彩虹', { lv: 'rainbow' }]];
+const WORDS = WORD_DEF.map(([w, zh, pic]) => {
+  const gap = 14, units = [...w].reduce((a, c) => a + GL[c].w, 0) + gap * (w.length - 1), k = Math.min(1.9, 520 / units), top = 255;
+  let x = 300 - units * k / 2; const steps = [];
+  [...w].forEach((c, j) => {
+    const C0 = c.toUpperCase();
+    GL[c].s.forEach((d, m) => steps.push(ln(INK[j % INK.length], Math.round(6.6 * k), tf(d, x, top, k),
+      m ? `${c} · 第 ${m + 1} 笔` : j ? `下一个字母：${c}` : `写单词 ${w}（${zh}）：先写 ${c}。`,
+      { voice: m ? [] : j ? ['en:' + C0] : [SAY_WORD, 'en:' + w, 'en:' + C0], num: m + 1 })));
+    x += (GL[c].w + gap) * k;
+  });
+  const spell = [...w].map(c => c.toUpperCase()).join(', ');
+  return { ...WRITE_BASE, id: 'w-' + w, sec: 2, label: w, sub: zh, name: `单词 ${w}`, icon: '📖', steps,
+    lesson: [`${w} · ${zh}`, `${w} 就是「${zh}」。拼一拼：${[...w].join(' - ')}。`],
+    lessonVoice: ['en:' + w, `${zh}。`, `en:${spell}. ${cap(w)}!`],
+    deco(ctx) {
+      drawGrid(ctx, top, 50 * k, 30, 570, 4);
+      drawPic(ctx, pic, 300, 125, 190);
+      drawLabel(ctx, zh, 412, 125, 30, '#8f7a68');
+    } };
+});
+
+const ALL = [...LEVELS, ...DIGITS, ...LETTERS, ...WORDS];
+ALL.forEach((lv, i) => { lv.idx = i; });
+[LEVELS, DIGITS, LETTERS, WORDS].forEach(list => list.forEach((lv, i) => { lv.next = list[i + 1] || null; }));
+const BYID = Object.fromEntries(ALL.map(l => [l.id, l]));
+
 // ================= 朗读的句子 =================
 // 语音文件是 voice/zh/<vhash(句子)>.mp3，改了句子就要重新跑 tools/make-voice.mjs
 const PRAISE = ['画得真好！', '太棒啦！', '好漂亮！', '真厉害！', '画得真整齐！'];
 const SAY_NOTSTART = '这一步还没开始画哦', SAY_ALMOST = '还差一点点，闪闪的地方还没画到', SAY_FREEDONE = '画得真好，已经放进画廊啦！';
 const lessonSay = lv => `今天学到：${lv.lesson[0]}。${lv.lesson[1]}`;
+const stepVoice = st => st.voice !== undefined ? st.voice : [st.say];
+const lessonVoice = lv => lv.lessonVoice || [lessonSay(lv)];
 function allLines() {
   const s = new Set([...PRAISE, SAY_NOTSTART, SAY_ALMOST, SAY_FREEDONE]);
-  LEVELS.concat(FREE).forEach(lv => { lv.steps.forEach(st => s.add(st.say)); if (lv.lesson) s.add(lessonSay(lv)); });
+  ALL.concat(FREE).forEach(lv => { lv.steps.forEach(st => stepVoice(st).forEach(t => s.add(t))); if (lv.lesson) lessonVoice(lv).forEach(t => s.add(t)); });
   return [...s];
 }
 function vhash(t) { let h = 0x811c9dc5; for (const ch of t) { h ^= ch.codePointAt(0); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16).padStart(8, '0'); }
@@ -619,7 +805,7 @@ const LAYERS = ['sketch', 'under', 'line', 'top'];
 
 // ================= 画板 =================
 const cv = {}, cx = {};
-LAYERS.concat('guide').forEach(n => { cv[n] = $('#cv-' + n); cx[n] = cv[n].getContext('2d'); });
+LAYERS.concat('guide', 'deco').forEach(n => { cv[n] = $('#cv-' + n); cx[n] = cv[n].getContext('2d'); });
 const board = $('#board'), touchEl = $('#touch');
 let K = 1, PX = 600;
 function layoutBoard() {
@@ -630,7 +816,12 @@ function layoutBoard() {
   PX = Math.min(2048, Math.round(size * dpr)); K = PX / ART;
   for (const n in cv) { cv[n].width = cv[n].height = PX; }
   LAYERS.forEach(renderLayer);
+  renderDeco();
   renderRef();
+}
+function renderDeco() {
+  const ctx = cx.deco; resetCtx(ctx); ctx.clearRect(0, 0, PX, PX); ctx.setTransform(K, 0, 0, K, 0, 0);
+  if (S.lv && S.lv.deco) S.lv.deco(ctx);
 }
 function resetCtx(ctx) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; }
 function renderLayer(name) {
@@ -786,6 +977,11 @@ function drawGuide(now) {
     g.save(); g.globalAlpha = alpha; g.lineCap = 'round'; g.lineJoin = 'round';
     if (st.t === 'line') {
       const per = S._per || [];
+      if (S.lv.ghost) {   // 写字：后面还没写的笔画淡淡地显示出来，看得出整个字的样子
+        g.save(); g.strokeStyle = 'rgba(120,100,80,.15)';
+        S.lv.steps.forEach((s2, j) => { if (j <= S.step || s2.t !== 'line') return; g.lineWidth = s2.s; s2.d.forEach(d => g.stroke(P2(d))); });
+        g.restore();
+      }
       g.save(); applyStruct(g, st);
       g.strokeStyle = hexA(st.c, .13); g.lineWidth = st.s + 16; st.d.forEach((d, j) => { if ((per[j] || 0) < .9) g.stroke(P2(d)); });
       g.setLineDash([8, 9]); g.lineDashOffset = -now / 45; g.lineWidth = 2.6;
@@ -795,7 +991,8 @@ function drawGuide(now) {
         if (pp.length < 3 || (per[j] || 0) > .6) return;
         const a = pp[0], b = pp[Math.min(5, pp.length - 1)], ang = Math.atan2(b[1] - a[1], b[0] - a[0]);
         g.fillStyle = `rgba(92,191,90,${.25 + .2 * pulse})`; g.beginPath(); g.arc(a[0], a[1], 13 + 4 * pulse, 0, 7); g.fill();
-        g.fillStyle = '#4caf50'; g.beginPath(); g.arc(a[0], a[1], 7, 0, 7); g.fill();
+        g.fillStyle = '#4caf50'; g.beginPath(); g.arc(a[0], a[1], st.num ? 9 : 7, 0, 7); g.fill();
+        if (st.num) { g.fillStyle = '#fff'; g.font = 'bold 12px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(st.num, a[0], a[1] + .5); }
         g.save(); g.translate(a[0], a[1]); g.rotate(ang); g.fillStyle = '#4caf50';
         g.beginPath(); g.moveTo(26, 0); g.lineTo(16, -6); g.lineTo(16, 6); g.closePath(); g.fill(); g.restore();
       });
@@ -862,6 +1059,7 @@ function paintCanvas(canvas, lv, cssSize, hi) {
   const dpr = Math.min(window.devicePixelRatio || 1, 2), px = Math.round(cssSize * dpr);
   canvas.width = canvas.height = px; const ctx = canvas.getContext('2d');
   ctx.fillStyle = '#fffdf7'; ctx.fillRect(0, 0, px, px); ctx.setTransform(px / ART, 0, 0, px / ART, 0, 0);
+  if (lv.deco) lv.deco(ctx);
   if (hi === undefined) { drawArt(ctx, lv, false); return; }
   drawArt(ctx, lv, false);
   ctx.fillStyle = 'rgba(255,253,247,.62)'; ctx.fillRect(0, 0, ART, ART);
@@ -892,7 +1090,7 @@ function setStep(i) {
   S.color = st.c; S.size = st.s;
   if (!S.lv.free) prepStep(S.lv, i);
   renderDots(); renderBubble(); renderPalette(); renderRef(); updateProgress(true);
-  say(st.say);
+  say(stepVoice(st));
 }
 function renderDots() {
   const n = S.lv.steps.length;
@@ -900,7 +1098,7 @@ function renderDots() {
 }
 function renderBubble() {
   const st = curStep(), n = S.lv.steps.length;
-  $('#stepNo').innerHTML = S.lv.free ? '🎨 自由画板' : `${st.t === 'line' ? (st.layer === 'sketch' ? '📝 草稿' : '✏️ 描线') : '🖍️ 涂色'} · 第 ${S.step + 1} 步，共 ${n} 步`;
+  $('#stepNo').innerHTML = S.lv.free ? '🎨 自由画板' : `${st.t === 'line' ? (S.lv.kind === 'write' ? '✍️ 写字' : st.layer === 'sketch' ? '📝 草稿' : '✏️ 描线') : '🖍️ 涂色'} · 第 ${S.step + 1} 步，共 ${n} 步`;
   $('#stepText').textContent = st.say;
   $('#tip').hidden = !st.tip; $('#tip').textContent = st.tip ? '💡 ' + st.tip : '';
   note('');
@@ -931,7 +1129,11 @@ function updateProgress(silent) {
   if (ev.cov >= thrOf(st)) {
     if (!S.stepDone[S.step]) {
       S.stepDone[S.step] = true; renderDots();
-      if (!silent) { chime(); const w = PRAISE[Math.floor(Math.random() * PRAISE.length)]; note(`${w} 点「${S.step === S.lv.steps.length - 1 ? '完成' : '下一步'}」继续`); say(w); }
+      if (!silent && S.lv.auto && st.t === 'line' && S.step < S.lv.steps.length - 1) {
+        // 写字：一笔写好就自动跳到下一笔
+        tone(988, .18, 'triangle', .08); const at = S.step;
+        setTimeout(() => { if (S.lv && S.step === at && !S.finishing && !act) setStep(at + 1); }, 420);
+      } else if (!silent) { chime(); const w = PRAISE[Math.floor(Math.random() * PRAISE.length)]; note(`${w} 点「${S.step === S.lv.steps.length - 1 ? '完成' : '下一步'}」继续`); say(w); }
     }
     $('#nextBtn').classList.add('glow');
   } else $('#nextBtn').classList.remove('glow');
@@ -962,7 +1164,7 @@ function clearStep() {
 function compose(size) {
   const c = document.createElement('canvas'); c.width = c.height = size; const x = c.getContext('2d');
   x.fillStyle = '#fffdf7'; x.fillRect(0, 0, size, size);
-  ['under', 'line', 'top'].forEach(n => x.drawImage(cv[n], 0, 0, size, size));
+  ['deco', 'under', 'line', 'top'].forEach(n => x.drawImage(cv[n], 0, 0, size, size));
   return c;
 }
 let lastArt = null;
@@ -991,10 +1193,10 @@ function showFinish(stars) {
   $('#lessonBox').hidden = free; $('#cmpBox').hidden = free;
   if (!free) { $('#lt').textContent = lv.lesson[0]; $('#ltext').textContent = lv.lesson[1]; paintCanvas($('#fref'), lv, 120); }
   $('#fChal').hidden = free || S.challenge;
-  const nxt = LEVELS[lv.idx + 1];
-  $('#fNext').hidden = free; $('#fNext').textContent = nxt ? `下一张：${nxt.icon} ${nxt.name} ▶` : '回到首页 ▶';
+  const nxt = lv.next;
+  $('#fNext').hidden = free; $('#fNext').textContent = nxt ? `下一张：${nxt.kind === 'write' ? nxt.label : nxt.icon + ' ' + nxt.name} ▶` : '回到首页 ▶';
   $('#finish').hidden = false; confetti();
-  setTimeout(() => say(free ? SAY_FREEDONE : lessonSay(lv)), 600);
+  setTimeout(() => say(free ? SAY_FREEDONE : lessonVoice(lv)), 600);
 }
 async function shareCanvas(canvas, name) {
   const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
@@ -1012,20 +1214,27 @@ function imgToCanvas(src) { return new Promise(res => { const im = new Image(); 
 // ================= 首页 & 画廊 =================
 function starStr(n) { return '★'.repeat(n) + `<i>${'★'.repeat(3 - n)}</i>`; }
 function renderHome() {
-  const firstTodo = LEVELS.find(l => !store.stars[l.id]);
-  $('#chapters').innerHTML = CHAPTERS.map((ch, ci) => `
-    <section class="chap" style="--c:${ch.col}">
-      <h2><span class="pill">第 ${ci + 1} 章</span>${ch.name}<span class="sub">${ch.sub}</span></h2>
-      <div class="lvgrid">${LEVELS.filter(l => l.ch === ci).map(l => `
-        <button class="lvcard" data-lv="${l.idx}">
-          ${l === firstTodo ? '<span class="go">从这里开始</span>' : ''}
+  const tab = store.tab === 'write' ? 'write' : 'draw';
+  document.querySelectorAll('#tabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  const card = (l, todo) => `
+        <button class="lvcard${l.kind === 'write' ? ' wcard' : ''}" data-lv="${l.idx}">
+          ${l === todo ? '<span class="go">从这里开始</span>' : ''}
           ${store.chal[l.id] ? '<span class="medal" title="挑战成功">🏅</span>' : ''}
           <canvas data-thumb="${l.idx}"></canvas>
-          <div class="nm"><span>${l.icon} ${l.name}</span></div>
-          <div class="meta"><span>${l.steps.length} 小步</span><span class="stars">${starStr(store.stars[l.id] || 0)}</span></div>
-        </button>`).join('')}</div>
-    </section>`).join('');
-  requestAnimationFrame(() => document.querySelectorAll('[data-thumb]').forEach(c => paintCanvas(c, LEVELS[+c.dataset.thumb], c.getBoundingClientRect().width || 180)));
+          <div class="nm"><span>${l.kind === 'write' ? l.label : l.icon + ' ' + l.name}</span>${l.kind === 'write' ? `<small>${l.sub}</small>` : ''}</div>
+          <div class="meta"><span>${l.steps.length} ${l.kind === 'write' ? '笔' : '小步'}</span><span class="stars">${starStr(store.stars[l.id] || 0)}</span></div>
+        </button>`;
+  const sec = (head, i, list, small) => {
+    const todo = list.find(l => !store.stars[l.id]);
+    return `<section class="chap" style="--c:${head.col}">
+      <h2><span class="pill">${small ? head.name : `第 ${i + 1} 章`}</span>${small ? '' : head.name}<span class="sub">${head.sub}</span></h2>
+      <div class="lvgrid${small ? ' small' : ''}">${list.map(l => card(l, todo)).join('')}</div>
+    </section>`;
+  };
+  $('#chapters').innerHTML = tab === 'draw'
+    ? CHAPTERS.map((ch, ci) => sec(ch, ci, LEVELS.filter(l => l.ch === ci), false)).join('')
+    : WRITE_SECS.map((ws, si) => sec(ws, si, [DIGITS, LETTERS, WORDS][si], true)).join('');
+  requestAnimationFrame(() => document.querySelectorAll('[data-thumb]').forEach(c => paintCanvas(c, ALL[+c.dataset.thumb], c.getBoundingClientRect().width || 150)));
 }
 function goHome() {
   stopVoice();
@@ -1063,23 +1272,41 @@ function loadClip(text) {
   }
   return vbuf.get(h);
 }
-function preloadVoice(lv) { if (!audio()) return; [...PRAISE, SAY_NOTSTART, SAY_ALMOST].forEach(loadClip); lv.steps.forEach(st => loadClip(st.say)); loadClip(lv.lesson ? lessonSay(lv) : SAY_FREEDONE); }
+function preloadVoice(lv) {
+  if (!audio()) return;
+  [...PRAISE, SAY_NOTSTART, SAY_ALMOST].forEach(loadClip);
+  lv.steps.forEach(st => stepVoice(st).forEach(loadClip));
+  (lv.lesson ? lessonVoice(lv) : [SAY_FREEDONE]).forEach(loadClip);
+}
 let vSrc = null, vSeq = 0;
 function stopVoice() { vSeq++; if (vSrc) { try { vSrc.stop(); } catch (e) {} vSrc = null; } if (window.speechSynthesis) speechSynthesis.cancel(); }
 function say(text) {
-  if (!store.sound || !text) return;
+  // text 可以是一句，也可以是几句连着读；'en:' 开头的是英语
+  const parts = [].concat(text || []).filter(Boolean);
+  if (!store.sound || !parts.length) return;
   stopVoice(); const my = vSeq;
-  loadClip(text).then(buf => {
-    if (my !== vSeq || !store.sound) return;
-    if (!buf) return speakSystem(text);
-    const a = audio(), src = a.createBufferSource(); src.buffer = buf; src.connect(a.destination); src.start(); vSrc = src;
-    src.onended = () => { if (vSrc === src) vSrc = null; };
-  });
+  (async () => {
+    for (const t of parts) {
+      const buf = await loadClip(t);
+      if (my !== vSeq || !store.sound) return;
+      if (!buf) { await speakSystem(t); continue; }
+      await new Promise(res => {
+        const a = audio(), src = a.createBufferSource(); src.buffer = buf; src.connect(a.destination);
+        src.onended = () => { if (vSrc === src) vSrc = null; res(); }; src.start(); vSrc = src;
+      });
+      if (my !== vSeq) return;
+    }
+  })();
 }
 function speakSystem(text) {
-  if (!window.speechSynthesis) return;
-  const u = new SpeechSynthesisUtterance(text.replace(/[「」—…]/g, '，').replace(/[\u{1F300}-\u{1FAFF}☀-➿️]/gu, ''));
-  u.lang = 'zh-CN'; u.rate = .95; u.pitch = 1.12; if (zhVoice) u.voice = zhVoice; speechSynthesis.speak(u);
+  return new Promise(res => {
+    if (!window.speechSynthesis) return res();
+    const en = text.startsWith('en:'), t = en ? text.slice(3) : text;
+    const u = new SpeechSynthesisUtterance(t.replace(/[「」—…]/g, '，').replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF\uFE0F]/gu, ''));
+    u.lang = en ? 'en-US' : 'zh-CN'; u.rate = .95; u.pitch = 1.12;
+    if (!en && zhVoice) u.voice = zhVoice;
+    u.onend = u.onerror = () => res(); speechSynthesis.speak(u);
+  });
 }
 
 // ================= 小特效 =================
@@ -1104,7 +1331,8 @@ function confetti() {
 })();
 
 // ================= 绑定按钮 =================
-$('#chapters').addEventListener('click', e => { const b = e.target.closest('[data-lv]'); if (b) { audio(); openLevel(LEVELS[+b.dataset.lv]); } });
+$('#chapters').addEventListener('click', e => { const b = e.target.closest('[data-lv]'); if (b) { audio(); openLevel(ALL[+b.dataset.lv]); } });
+$('#tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (!b) return; store.tab = b.dataset.tab; persist(); pop(); renderHome(); $('#home').scrollTop = 0; });
 $('#freeBtn').onclick = () => { audio(); openLevel(FREE); };
 $('#galBtn').onclick = () => { renderGallery(); $('#gallery').hidden = false; };
 $('#gClose').onclick = () => { $('#gallery').hidden = true; };
@@ -1115,7 +1343,7 @@ $('#vDel').onclick = () => { if (viewIdx < 0) return; gallery.splice(viewIdx, 1)
 $('#homeBtn').onclick = goHome;
 $('#nextBtn').onclick = goNext;
 $('#prevBtn').onclick = () => { if (S.step > 0) { pop(); setStep(S.step - 1); } };
-$('#demoBtn').onclick = () => { audio(); if (S.lv && !S.lv.free) { S.demo = { t0: performance.now() }; say(curStep().say); } };
+$('#demoBtn').onclick = () => { audio(); if (S.lv && !S.lv.free) { S.demo = { t0: performance.now() }; say(stepVoice(curStep())); } };
 $('#soundBtn').onclick = () => { store.sound = !store.sound; persist(); renderToggles(); if (!store.sound) stopVoice(); else pop(); };
 $('#recBtn').onclick = () => { S.tool = 'pen'; S.color = curStep().c; pop(); renderPalette(); };
 $('#pal').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (!b) return; S.tool = 'pen'; S.color = b.dataset.c; pop(); renderPalette(); });
@@ -1129,7 +1357,7 @@ $('#fSave').onclick = () => { if (lastArt) shareCanvas(lastArt, S.lv ? S.lv.name
 $('#fAgain').onclick = () => { const lv = S.lv, ch = S.challenge; $('#finish').hidden = true; openLevel(lv, { challenge: ch }); };
 $('#fChal').onclick = () => { const lv = S.lv; $('#finish').hidden = true; openLevel(lv, { challenge: true }); toast('🌟 挑战模式：没有虚线，看着样子画！'); };
 $('#fHome').onclick = goHome;
-$('#fNext').onclick = () => { const n = LEVELS[S.lv.idx + 1]; $('#finish').hidden = true; if (n) openLevel(n); else goHome(); };
+$('#fNext').onclick = () => { const n = S.lv.next; $('#finish').hidden = true; if (n) openLevel(n); else goHome(); };
 document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 'z' && S.lv) { e.preventDefault(); undo(); } });
 let rT = 0;
 window.addEventListener('resize', () => { clearTimeout(rT); rT = setTimeout(() => { if (S.lv && !$('#studio').hidden) layoutBoard(); else if (!$('#home').hidden) renderHome(); }, 120); });
@@ -1167,7 +1395,7 @@ async function warmCache() {
 renderHome();
 requestAnimationFrame(loop);
 warmCache();
-window.LP = { S, LEVELS, evalStep, prepStep, setStep, VERSION };
+window.LP = { S, LEVELS, ALL, evalStep, prepStep, setStep, VERSION };
 </script>
 </body>
 </html>
