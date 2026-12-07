@@ -269,9 +269,10 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;paddin
 
 <script>
 'use strict';
-const VERSION = '1.0.0';
+const VERSION = '1.1.0';
 const ART = 600;               // 画纸坐标：600 × 600
 
+// LEVELS-BEGIN（从这里到 LEVELS-END 不碰 DOM，tools/make-voice.mjs 会在 node 里跑它来收集要朗读的句子）
 // ================= 形状小工具（输出 SVG path 字符串） =================
 const f = n => Math.round(n * 10) / 10;
 const C = (x, y, r) => `M${f(x)} ${f(y - r)}A${f(r)} ${f(r)} 0 1 0 ${f(x)} ${f(y + r)}A${f(r)} ${f(r)} 0 1 0 ${f(x)} ${f(y - r)}Z`;
@@ -531,6 +532,19 @@ const LEVELS = [
 ];
 LEVELS.forEach((lv, i) => { lv.idx = i; const ch = CHAPTERS[lv.ch]; lv.magnet = ch.magnet; lv.guide = ch.guide || 1; });
 const FREE = { id: 'free', free: true, name: '自由画板', icon: '🎨', idx: -1, magnet: 0, guide: 0, steps: [{ t: 'free', say: '想画什么就画什么！试试彩虹笔吧。', c: '#2f6fd6', s: 10, layer: 'line', d: [] }] };
+
+// ================= 朗读的句子 =================
+// 语音文件是 voice/zh/<vhash(句子)>.mp3，改了句子就要重新跑 tools/make-voice.mjs
+const PRAISE = ['画得真好！', '太棒啦！', '好漂亮！', '真厉害！', '画得真整齐！'];
+const SAY_NOTSTART = '这一步还没开始画哦', SAY_ALMOST = '还差一点点，闪闪的地方还没画到', SAY_FREEDONE = '画得真好，已经放进画廊啦！';
+const lessonSay = lv => `今天学到：${lv.lesson[0]}。${lv.lesson[1]}`;
+function allLines() {
+  const s = new Set([...PRAISE, SAY_NOTSTART, SAY_ALMOST, SAY_FREEDONE]);
+  LEVELS.concat(FREE).forEach(lv => { lv.steps.forEach(st => s.add(st.say)); if (lv.lesson) s.add(lessonSay(lv)); });
+  return [...s];
+}
+function vhash(t) { let h = 0x811c9dc5; for (const ch of t) { h ^= ch.codePointAt(0); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16).padStart(8, '0'); }
+// LEVELS-END
 
 // ================= 存档 =================
 const KEY = 'littlePainter.v1', GKEY = 'littlePainter.gallery';
@@ -860,6 +874,7 @@ function renderRef() {
 
 // ================= 工作室界面 =================
 function openLevel(lv, opt = {}) {
+  preloadVoice(lv);
   S.lv = lv; S.step = 0; S.challenge = !!opt.challenge; S.strokes = []; S.stepDone = []; S.finishing = false; S.demo = null; S.missUntil = 0; S.skipArm = -1; S._per = [];
   S.magic = true; S.magnet = !S.challenge;
   $('#home').hidden = true; $('#studio').hidden = false;
@@ -918,7 +933,6 @@ function updateProgress(silent) {
     $('#nextBtn').classList.add('glow');
   } else $('#nextBtn').classList.remove('glow');
 }
-const PRAISE = ['画得真好！', '太棒啦！', '好漂亮！', '真厉害！', '画得真整齐！'];
 function afterStroke() { if (S.lv.free) { $('#progBar').style.width = '100%'; return; } updateProgress(false); }
 function goNext() {
   audio(); const st = curStep();
@@ -927,7 +941,7 @@ function goNext() {
   if (ev.cov < thrOf(st) && S.skipArm !== S.step) {
     S.skipArm = S.step; S.missPts = ev.miss; S.missUntil = performance.now() + 3200;
     note(ev.cov < .05 ? '这一步还没开始画哦～ 点 💡 可以看示范。' : '还差一点点！闪闪的地方还没画到。想跳过就再按一次。', true);
-    say(ev.cov < .05 ? '这一步还没开始画哦' : '还差一点点，闪闪的地方还没画到'); return;
+    say(ev.cov < .05 ? SAY_NOTSTART : SAY_ALMOST); return;
   }
   pop();
   if (S.step < S.lv.steps.length - 1) setStep(S.step + 1); else finish();
@@ -977,7 +991,7 @@ function showFinish(stars) {
   const nxt = LEVELS[lv.idx + 1];
   $('#fNext').hidden = free; $('#fNext').textContent = nxt ? `下一张：${nxt.icon} ${nxt.name} ▶` : '回到首页 ▶';
   $('#finish').hidden = false; confetti();
-  setTimeout(() => say(free ? '画得真好，已经放进画廊啦！' : `今天学到：${lv.lesson[0]}。${lv.lesson[1]}`), 600);
+  setTimeout(() => say(free ? SAY_FREEDONE : lessonSay(lv)), 600);
 }
 async function shareCanvas(canvas, name) {
   const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
@@ -1011,7 +1025,7 @@ function renderHome() {
   requestAnimationFrame(() => document.querySelectorAll('[data-thumb]').forEach(c => paintCanvas(c, LEVELS[+c.dataset.thumb], c.getBoundingClientRect().width || 180)));
 }
 function goHome() {
-  if (window.speechSynthesis) speechSynthesis.cancel();
+  stopVoice();
   $('#finish').hidden = true; $('#studio').hidden = true; $('#home').hidden = false; S.lv = null; renderHome();
 }
 function renderGallery() {
@@ -1035,9 +1049,32 @@ const fanfare = () => [523, 659, 784, 1047, 784, 1047, 1319].forEach((q, i) => t
 let zhVoice = null;
 function pickVoice() { if (!window.speechSynthesis) return; const vs = speechSynthesis.getVoices(); zhVoice = vs.find(v => /zh[-_]CN/i.test(v.lang) && /Tingting|婷婷|Xiaoxiao|晓晓|Yaoyao/i.test(v.name)) || vs.find(v => /zh[-_]CN/i.test(v.lang)) || vs.find(v => /^zh/i.test(v.lang)) || null; }
 if (window.speechSynthesis) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+// 先放 Azure 预先生成的语音（Web Audio 播放，iPad 上不会被拦），找不到文件才用系统朗读
+const vbuf = new Map();
+function loadClip(text) {
+  const h = vhash(text);
+  if (!vbuf.has(h)) {
+    const a = audio();
+    vbuf.set(h, !a ? Promise.resolve(null) : fetch(`voice/zh/${h}.mp3`).then(r => r.ok ? r.arrayBuffer() : null)
+      .then(b => b && new Promise(res => a.decodeAudioData(b, res, () => res(null)))).catch(() => null));
+  }
+  return vbuf.get(h);
+}
+function preloadVoice(lv) { if (!audio()) return; [...PRAISE, SAY_NOTSTART, SAY_ALMOST].forEach(loadClip); lv.steps.forEach(st => loadClip(st.say)); loadClip(lv.lesson ? lessonSay(lv) : SAY_FREEDONE); }
+let vSrc = null, vSeq = 0;
+function stopVoice() { vSeq++; if (vSrc) { try { vSrc.stop(); } catch (e) {} vSrc = null; } if (window.speechSynthesis) speechSynthesis.cancel(); }
 function say(text) {
-  if (!store.sound || !window.speechSynthesis || !text) return;
-  speechSynthesis.cancel();
+  if (!store.sound || !text) return;
+  stopVoice(); const my = vSeq;
+  loadClip(text).then(buf => {
+    if (my !== vSeq || !store.sound) return;
+    if (!buf) return speakSystem(text);
+    const a = audio(), src = a.createBufferSource(); src.buffer = buf; src.connect(a.destination); src.start(); vSrc = src;
+    src.onended = () => { if (vSrc === src) vSrc = null; };
+  });
+}
+function speakSystem(text) {
+  if (!window.speechSynthesis) return;
   const u = new SpeechSynthesisUtterance(text.replace(/[「」—…]/g, '，').replace(/[\u{1F300}-\u{1FAFF}☀-➿️]/gu, ''));
   u.lang = 'zh-CN'; u.rate = .95; u.pitch = 1.12; if (zhVoice) u.voice = zhVoice; speechSynthesis.speak(u);
 }
@@ -1076,7 +1113,7 @@ $('#homeBtn').onclick = goHome;
 $('#nextBtn').onclick = goNext;
 $('#prevBtn').onclick = () => { if (S.step > 0) { pop(); setStep(S.step - 1); } };
 $('#demoBtn').onclick = () => { audio(); if (S.lv && !S.lv.free) { S.demo = { t0: performance.now() }; say(curStep().say); } };
-$('#soundBtn').onclick = () => { store.sound = !store.sound; persist(); renderToggles(); if (!store.sound && window.speechSynthesis) speechSynthesis.cancel(); else pop(); };
+$('#soundBtn').onclick = () => { store.sound = !store.sound; persist(); renderToggles(); if (!store.sound) stopVoice(); else pop(); };
 $('#recBtn').onclick = () => { S.tool = 'pen'; S.color = curStep().c; pop(); renderPalette(); };
 $('#pal').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (!b) return; S.tool = 'pen'; S.color = b.dataset.c; pop(); renderPalette(); });
 $('#sizes').addEventListener('click', e => { const b = e.target.closest('[data-z]'); if (!b) return; S.size = +b.dataset.z; pop(); renderPalette(); });
