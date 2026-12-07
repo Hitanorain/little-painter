@@ -1,0 +1,1102 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#fff4e3">
+<title>小画家临摹本 · Little Painter</title>
+<style>
+:root{--bg:#fff4e3;--ink:#4a3426;--soft:#8f7a68;--card:#fffdf8;--acc:#ff8a3d;--edge:#ecd6bb;--paper:none}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:ui-rounded,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none;overflow:hidden}
+body{touch-action:manipulation}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
+[hidden]{display:none!important}
+.btn{background:#fff;border-radius:16px;padding:10px 16px;font-weight:700;font-size:16px;box-shadow:0 3px 0 var(--edge),0 6px 14px rgba(120,80,30,.08);transition:transform .08s,box-shadow .08s;white-space:nowrap}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--edge)}
+.btn.pri{background:linear-gradient(#ffa457,#ff8a3d);color:#fff;box-shadow:0 3px 0 #d96a22,0 6px 14px rgba(255,120,40,.25)}
+.btn.pri:active{box-shadow:0 1px 0 #d96a22}
+.btn:disabled{opacity:.4}
+.screen{position:fixed;inset:0}
+
+/* ---------- home ---------- */
+#home{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:env(safe-area-inset-top) 0 40px;touch-action:pan-y}
+.hero{display:flex;align-items:center;gap:18px;padding:26px 28px 8px;max-width:1100px;margin:0 auto;flex-wrap:wrap}
+.logo{width:76px;height:76px;border-radius:24px;background:linear-gradient(135deg,#ffd36b,#ff9a4a);display:grid;place-items:center;font-size:44px;box-shadow:0 6px 0 #e3873a,0 10px 24px rgba(255,140,60,.3);transform:rotate(-6deg)}
+.hero h1{margin:0;font-size:34px;letter-spacing:2px}
+.hero h1 small{font-size:15px;color:var(--soft);letter-spacing:0;margin-left:8px;font-weight:600}
+.hero p{margin:6px 0 0;color:var(--soft);font-size:16px}
+.hero .grow{flex:1;min-width:240px}
+.hbtns{display:flex;gap:10px}
+.chap{max-width:1100px;margin:18px auto 0;padding:0 28px}
+.chap h2{display:flex;align-items:baseline;gap:12px;margin:14px 0 12px;font-size:22px;flex-wrap:wrap}
+.chap h2 .pill{background:var(--c);color:#fff;border-radius:999px;padding:4px 14px;font-size:15px;box-shadow:0 3px 0 rgba(0,0,0,.12)}
+.chap h2 span.sub{font-size:15px;color:var(--soft);font-weight:600}
+.lvgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;max-width:880px}
+@media (max-width:520px){.lvgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.lvcard{position:relative;background:var(--card);border-radius:22px;padding:10px 10px 12px;box-shadow:0 4px 0 var(--edge),0 10px 22px rgba(120,80,30,.08);text-align:left;transition:transform .12s}
+.lvcard:active{transform:scale(.97)}
+.lvcard canvas{width:100%;aspect-ratio:1;border-radius:16px;background:#fffdf7;display:block}
+.lvcard .nm{font-weight:800;font-size:17px;margin:8px 4px 0;display:flex;justify-content:space-between;align-items:center;gap:6px}
+.lvcard .meta{font-size:13px;color:var(--soft);margin:3px 4px 0;display:flex;justify-content:space-between}
+.stars{color:#ffc83d;letter-spacing:1px;font-size:16px}
+.stars i{font-style:normal;color:#e6dccd}
+.lvcard .go{position:absolute;top:-8px;right:-6px;background:#ff6b6b;color:#fff;font-size:13px;font-weight:800;border-radius:999px;padding:4px 10px;box-shadow:0 3px 0 #d84d4d;animation:bob 1.4s ease-in-out infinite}
+.lvcard .medal{position:absolute;top:16px;left:16px;font-size:22px}
+@keyframes bob{50%{transform:translateY(-5px)}}
+.tipfoot{max-width:1100px;margin:30px auto 0;padding:0 28px;color:var(--soft);font-size:14px;line-height:1.7}
+.tipfoot b{color:var(--ink)}
+
+/* ---------- studio ---------- */
+#studio{display:grid;grid-template-rows:auto 1fr;height:100%;touch-action:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.bar{display:flex;align-items:center;gap:10px;padding:10px 14px;min-width:0}
+.bar .ttl{display:flex;align-items:center;gap:8px;font-size:20px;font-weight:800;white-space:nowrap;overflow:hidden}
+.bar .ttl small{font-size:13px;color:#fff;background:#b48cf0;border-radius:999px;padding:2px 9px}
+#dots{display:flex;gap:5px;flex-wrap:wrap;min-width:0;margin-left:6px}
+#dots span{width:12px;height:12px;border-radius:50%;background:#ead9c3;transition:all .2s}
+#dots span.ok{background:#7fcf6f}
+#dots span.cur{background:var(--acc);transform:scale(1.35);box-shadow:0 0 0 3px #ffd9bd}
+.bar .sp{flex:1}
+.iconbtn{width:46px;height:46px;border-radius:14px;background:#fff;font-size:22px;box-shadow:0 3px 0 var(--edge);display:grid;place-items:center;flex:none}
+.iconbtn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--edge)}
+#penBadge{font-size:13px;color:#4f8a3f;background:#e7f6df;border-radius:999px;padding:5px 10px;font-weight:700;white-space:nowrap}
+.work{display:grid;grid-template-columns:minmax(210px,250px) minmax(0,1fr) minmax(176px,200px);gap:12px;padding:0 12px 12px;min-height:0}
+.left{display:flex;flex-direction:column;gap:12px;min-height:0}
+.refCard{background:var(--card);border-radius:20px;padding:10px;box-shadow:0 4px 0 var(--edge)}
+.refCard .lbl{font-size:14px;font-weight:800;color:var(--soft);margin:0 2px 6px;display:flex;justify-content:space-between}
+#ref{width:100%;aspect-ratio:1;border-radius:14px;display:block;background:#fffdf7}
+.bubble{background:var(--card);border-radius:20px;padding:14px;box-shadow:0 4px 0 var(--edge);display:flex;flex-direction:column;gap:8px;min-height:0;flex:1}
+#stepNo{font-size:13px;font-weight:800;color:var(--acc);display:flex;align-items:center;gap:6px}
+#stepText{font-size:19px;line-height:1.45;font-weight:700}
+#tip{font-size:14px;color:#7a5bb5;background:#f2eafe;border-radius:12px;padding:6px 10px;line-height:1.4}
+#note{font-size:15px;color:#2f7a3b;font-weight:700;line-height:1.4;min-height:0}
+#note.warn{color:#c2552b}
+.prog{height:12px;border-radius:999px;background:#f1e3d0;overflow:hidden;margin-top:auto}
+.prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffc44d,#7fcf6f);border-radius:999px;transition:width .3s}
+.nav{display:flex;gap:8px}
+.nav .btn{flex:1;padding:12px 8px}
+#nextBtn.glow{animation:glow 1s ease-in-out infinite}
+@keyframes glow{50%{transform:scale(1.06);box-shadow:0 3px 0 #d96a22,0 0 0 6px rgba(255,160,80,.35)}}
+.boardWrap{position:relative;display:flex;align-items:center;justify-content:center;min-width:0;min-height:0}
+#board{position:relative;border-radius:22px;background:#fffdf7 var(--paper);box-shadow:0 5px 0 var(--edge),0 16px 40px rgba(120,80,30,.12);overflow:hidden;touch-action:none}
+#board canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#cv-sketch{transition:opacity 1.2s}
+#touch{position:absolute;inset:0;touch-action:none;cursor:crosshair}
+.tools{display:flex;flex-direction:column;gap:10px;min-height:0;overflow-y:auto;background:var(--card);border-radius:20px;padding:12px;box-shadow:0 4px 0 var(--edge)}
+.tools h4{margin:2px 2px 0;font-size:13px;color:var(--soft)}
+#recBtn{display:flex;align-items:center;gap:10px;border-radius:16px;padding:8px 10px;background:#fff7ea;font-weight:800;font-size:15px;box-shadow:0 2px 0 var(--edge)}
+#recBtn i{width:34px;height:34px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 2px rgba(0,0,0,.12)}
+#recBtn.sel{box-shadow:0 0 0 3px var(--acc)}
+.pal{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.sw{aspect-ratio:1;border-radius:50%;box-shadow:inset 0 0 0 2px rgba(0,0,0,.12),0 2px 0 rgba(0,0,0,.08);transition:transform .1s}
+.sw.sel{transform:scale(1.15);box-shadow:inset 0 0 0 2px rgba(0,0,0,.12),0 0 0 3px #fff,0 0 0 6px var(--acc)}
+.sw.rb{background:conic-gradient(#ff5a5a,#ffb13d,#ffe04d,#6cd06a,#4fb6ef,#8b6cf0,#ff5a5a)}
+.sizes{display:flex;justify-content:space-between;align-items:center;gap:4px}
+.sz{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:#fff7ea}
+.sz i{display:block;border-radius:50%;background:var(--ink)}
+.sz.sel{box-shadow:0 0 0 3px var(--acc);background:#fff}
+.trow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tbtn{border-radius:14px;padding:10px 4px;background:#fff7ea;font-weight:800;font-size:14px;box-shadow:0 2px 0 var(--edge)}
+.tbtn:active{transform:translateY(2px);box-shadow:none}
+.tbtn.on{background:#ffe3cc;box-shadow:0 0 0 3px var(--acc)}
+.tog{display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:800;padding:6px 4px}
+.tog b{width:46px;height:28px;border-radius:999px;background:#ddd0bf;position:relative;transition:background .2s;flex:none}
+.tog b::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.tog.on b{background:#7fcf6f}
+.tog.on b::after{left:21px}
+
+@media (orientation:portrait),(max-width:820px){
+  .work{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr) auto}
+  .left{flex-direction:row}
+  .refCard{width:200px;flex:none}
+  #stepText{font-size:18px}
+  .tools{flex-direction:row;overflow-x:auto;overflow-y:hidden;align-items:center;touch-action:pan-x;padding:10px}
+  .tools h4{display:none}
+  .tools>*{flex:none}
+  .tools{gap:8px}
+  .pal{grid-template-columns:none;grid-auto-flow:column;grid-template-rows:repeat(2,36px);grid-auto-columns:36px;gap:6px}
+  #recBtn{flex-direction:column;font-size:12px;padding:6px 8px;gap:4px}
+  .sizes{display:grid;grid-template-columns:repeat(2,34px);gap:4px}
+  .sz{width:34px;height:34px}
+  .trow{grid-template-columns:1fr;width:86px;gap:5px}
+  .tbtn{padding:6px 2px;font-size:13px}
+  .togs{width:124px}
+  .tog{font-size:12px;padding:3px 0}
+  .tog b{width:40px;height:24px}
+  .tog b::after{width:18px;height:18px}
+  .tog.on b::after{left:19px}
+}
+@media (max-width:560px){ .refCard{width:130px} #stepText{font-size:16px} .bar .ttl{font-size:16px} }
+
+/* ---------- overlays ---------- */
+.overlay{position:fixed;inset:0;background:rgba(74,52,38,.45);display:grid;place-items:center;z-index:20;padding:16px;touch-action:none;animation:fade .25s}
+@keyframes fade{from{opacity:0}}
+.fcard{background:var(--card);border-radius:28px;padding:22px;max-width:960px;width:100%;max-height:100%;overflow:auto;box-shadow:0 10px 0 var(--edge),0 30px 80px rgba(0,0,0,.25);animation:popin .4s cubic-bezier(.2,1.4,.4,1);touch-action:pan-y}
+@keyframes popin{from{transform:scale(.8);opacity:0}}
+.fhead{text-align:center}
+.fhead h2{margin:4px 0 14px;font-size:28px}
+#fstars{font-size:48px;letter-spacing:6px;height:58px}
+#fstars span{display:inline-block;color:#e6dccd;transform:scale(0);animation:star .5s cubic-bezier(.2,1.6,.4,1) forwards}
+#fstars span.on{color:#ffc83d;text-shadow:0 3px 0 #e2a51e}
+@keyframes star{to{transform:scale(1)}}
+.fbody{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px;align-items:start}
+.frame{background:linear-gradient(135deg,#d9a46b,#b7773f);padding:14px;border-radius:16px;box-shadow:inset 0 0 0 4px #e9bd88,0 8px 20px rgba(0,0,0,.18)}
+.frame img{width:100%;display:block;border-radius:6px;background:#fffdf7}
+.lesson{background:#fff6d9;border-radius:18px;padding:14px 16px;border:3px dashed #f3d27a}
+.lesson .lt{font-size:16px;font-weight:800;color:#b07a14}
+.lesson .lt b{font-size:22px;color:var(--ink);display:block;margin-top:4px}
+.lesson p{margin:8px 0 0;font-size:17px;line-height:1.6}
+.cmp{margin-top:14px;display:flex;gap:12px;align-items:center;color:var(--soft);font-weight:700;font-size:14px}
+.cmp canvas{width:120px;height:120px;border-radius:12px;background:#fffdf7;box-shadow:0 3px 0 var(--edge)}
+.fbtns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:18px}
+@media (max-width:700px){.fbody{grid-template-columns:1fr}}
+#gallery .fcard{max-width:1000px}
+.ggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;margin-top:10px}
+.gitem{background:#fff;border-radius:14px;padding:8px;box-shadow:0 3px 0 var(--edge);text-align:center;font-size:13px;color:var(--soft)}
+.gitem img{width:100%;border-radius:8px;display:block;margin-bottom:6px}
+.gempty{text-align:center;color:var(--soft);padding:40px 0;font-size:17px}
+#viewer img{max-width:100%;max-height:60vh;display:block;margin:0 auto;border-radius:10px}
+#toast{position:fixed;left:50%;top:18px;transform:translateX(-50%);background:#4a3426;color:#fff;padding:10px 18px;border-radius:999px;font-weight:700;font-size:15px;z-index:40;box-shadow:0 8px 20px rgba(0,0,0,.2);transition:opacity .3s;pointer-events:none;max-width:90vw;text-align:center}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:30;width:100%;height:100%}
+</style>
+</head>
+<body>
+
+<div id="home" class="screen">
+  <header class="hero">
+    <div class="logo">✏️</div>
+    <div class="grow">
+      <h1>小画家临摹本<small>Little Painter</small></h1>
+      <p>跟着虚线描一描、涂一涂，一步一步画出漂亮的画！</p>
+    </div>
+    <div class="hbtns">
+      <button class="btn" id="freeBtn">🎨 自由画板</button>
+      <button class="btn" id="galBtn">🖼️ 我的画廊</button>
+    </div>
+  </header>
+  <div id="chapters"></div>
+  <div class="tipfoot">
+    <b>怎么玩：</b>每张画分成几小步。先沿着<b>虚线</b>描出线条，从<b>绿色圆点</b>开始；再选颜色把<b>浅浅的色块</b>涂满。<b>魔法边框</b>会挡住涂出去的颜色，<b>磁力笔</b>会把线条轻轻吸到虚线上——画熟了可以把它们关掉挑战自己。卡住了就点 <b>💡</b> 看示范。<br>
+    <b>给家长：</b>用 Apple Pencil 画画时会自动识别，手掌放在屏幕上也不会乱画；用手指画也完全可以。画完的作品自动收进「我的画廊」，可以保存到相册。
+  </div>
+</div>
+
+<div id="studio" class="screen" hidden>
+  <header class="bar">
+    <button class="iconbtn" id="homeBtn" aria-label="回首页">🏠</button>
+    <div class="ttl"><span id="lvIcon"></span><span id="lvName"></span><small id="chalTag" hidden>挑战</small></div>
+    <div id="dots"></div>
+    <div class="sp"></div>
+    <span id="penBadge" hidden>✏️ 已识别手写笔</span>
+    <button class="iconbtn" id="demoBtn" aria-label="看示范">💡</button>
+    <button class="iconbtn" id="soundBtn" aria-label="声音">🔊</button>
+  </header>
+  <main class="work">
+    <aside class="left">
+      <div class="refCard" id="refCard"><div class="lbl"><span>👀 看看样子</span><span id="refHint">亮的是这一步</span></div><canvas id="ref"></canvas></div>
+      <div class="bubble">
+        <div id="stepNo"></div>
+        <div id="stepText"></div>
+        <div id="tip" hidden></div>
+        <div id="note"></div>
+        <div class="prog"><i id="progBar"></i></div>
+        <div class="nav"><button class="btn" id="prevBtn">◀ 上一步</button><button class="btn pri" id="nextBtn">下一步 ▶</button></div>
+      </div>
+    </aside>
+    <section class="boardWrap" id="boardWrap">
+      <div id="board">
+        <canvas id="cv-sketch"></canvas><canvas id="cv-under"></canvas><canvas id="cv-line"></canvas><canvas id="cv-top"></canvas><canvas id="cv-guide"></canvas>
+        <div id="touch"></div>
+      </div>
+    </section>
+    <aside class="tools">
+      <h4>颜色</h4>
+      <button id="recBtn"><i></i><span>⭐ 推荐色</span></button>
+      <div class="pal" id="pal"></div>
+      <h4>粗细</h4>
+      <div class="sizes" id="sizes"></div>
+      <div class="trow">
+        <button class="tbtn" id="eraserBtn">🧽 橡皮</button>
+        <button class="tbtn" id="undoBtn">↩️ 撤销</button>
+        <button class="tbtn" id="clearBtn" style="grid-column:1/-1">🧹 这一步重画</button>
+      </div>
+      <div class="togs" id="togs">
+        <button class="tog" id="magicTog"><span>🪄 魔法边框</span><b></b></button>
+        <button class="tog" id="magnetTog"><span>🧲 磁力笔</span><b></b></button>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<div id="finish" class="overlay" hidden>
+  <div class="fcard">
+    <div class="fhead"><div id="fstars"></div><h2 id="ftitle">画完啦！</h2></div>
+    <div class="fbody">
+      <div class="frame"><img id="fimg" alt="我的作品"></div>
+      <div>
+        <div class="lesson" id="lessonBox"><div class="lt">📒 今天学到<b id="lt"></b></div><p id="ltext"></p></div>
+        <div class="cmp" id="cmpBox"><canvas id="fref"></canvas><span>左边是样本，<br>大图是你画的。<br>每个人画的都不一样，<br>这就是你的风格！</span></div>
+      </div>
+    </div>
+    <div class="fbtns">
+      <button class="btn" id="fSave">💾 保存图片</button>
+      <button class="btn" id="fAgain">🔁 再画一次</button>
+      <button class="btn" id="fChal">🌟 挑战：不看虚线</button>
+      <button class="btn" id="fHome">🏠 首页</button>
+      <button class="btn pri" id="fNext">下一张 ▶</button>
+    </div>
+  </div>
+</div>
+
+<div id="gallery" class="overlay" hidden>
+  <div class="fcard">
+    <div class="fhead"><h2>🖼️ 我的画廊</h2></div>
+    <div class="ggrid" id="ggrid"></div>
+    <div class="fbtns"><button class="btn pri" id="gClose">关上画廊</button></div>
+  </div>
+</div>
+
+<div id="viewer" class="overlay" hidden>
+  <div class="fcard" style="max-width:720px">
+    <img id="vimg" alt="作品">
+    <div class="fbtns"><button class="btn" id="vSave">💾 保存图片</button><button class="btn" id="vDel">🗑️ 删掉</button><button class="btn pri" id="vClose">返回</button></div>
+  </div>
+</div>
+
+<div id="toast" style="opacity:0"></div>
+<canvas id="confetti" hidden></canvas>
+
+<script>
+'use strict';
+const VERSION = '1.0.0';
+const ART = 600;               // 画纸坐标：600 × 600
+
+// ================= 形状小工具（输出 SVG path 字符串） =================
+const f = n => Math.round(n * 10) / 10;
+const C = (x, y, r) => `M${f(x)} ${f(y - r)}A${f(r)} ${f(r)} 0 1 0 ${f(x)} ${f(y + r)}A${f(r)} ${f(r)} 0 1 0 ${f(x)} ${f(y - r)}Z`;
+const E = (x, y, rx, ry) => `M${f(x)} ${f(y - ry)}A${f(rx)} ${f(ry)} 0 1 0 ${f(x)} ${f(y + ry)}A${f(rx)} ${f(ry)} 0 1 0 ${f(x)} ${f(y - ry)}Z`;
+const ER = (x, y, rx, ry, deg) => { const a = deg * Math.PI / 180, dx = Math.cos(a) * rx, dy = Math.sin(a) * rx;
+  return `M${f(x - dx)} ${f(y - dy)}A${f(rx)} ${f(ry)} ${deg} 1 0 ${f(x + dx)} ${f(y + dy)}A${f(rx)} ${f(ry)} ${deg} 1 0 ${f(x - dx)} ${f(y - dy)}Z`; };
+const P = (...a) => { let s = `M${f(a[0])} ${f(a[1])}`; for (let i = 2; i < a.length; i += 2) s += `L${f(a[i])} ${f(a[i + 1])}`; return s + 'Z'; };
+const L = (x1, y1, x2, y2) => `M${f(x1)} ${f(y1)}L${f(x2)} ${f(y2)}`;
+const R = (x, y, w, h) => `M${x} ${y}H${x + w}V${y + h}H${x}Z`;
+const RR = (x, y, w, h, r) => `M${x + r} ${y}H${x + w - r}A${r} ${r} 0 0 1 ${x + w} ${y + r}V${y + h - r}A${r} ${r} 0 0 1 ${x + w - r} ${y + h}H${x + r}A${r} ${r} 0 0 1 ${x} ${y + h - r}V${y + r}A${r} ${r} 0 0 1 ${x + r} ${y}Z`;
+const cloud = (x, y, s) => { const p = (a, b) => `${f(x + a * s)} ${f(y + b * s)}`, r = v => `${f(v * s)} ${f(v * s)}`;
+  return `M${p(-70, 25)}A${r(25)} 0 0 1 ${p(-55, -15)}A${r(35)} 0 0 1 ${p(5, -35)}A${r(30)} 0 0 1 ${p(55, -10)}A${r(22)} 0 0 1 ${p(70, 25)}Z`; };
+const bumpy = (x, y, R0, n) => { let s = ''; const b = f(R0 * Math.sin(Math.PI / n) * 1.18);
+  for (let i = 0; i <= n; i++) { const a = -Math.PI / 2 + i * 2 * Math.PI / n, px = f(x + R0 * Math.cos(a)), py = f(y + R0 * Math.sin(a));
+    s += i ? `A${b} ${b} 0 0 1 ${px} ${py}` : `M${px} ${py}`; } return s + 'Z'; };
+const balloon = (x, y, r) => `M${f(x)} ${f(y - 1.15 * r)}C${f(x + 1.3 * r)} ${f(y - 1.15 * r)} ${f(x + 1.1 * r)} ${f(y + .9 * r)} ${f(x)} ${f(y + 1.05 * r)}C${f(x - 1.1 * r)} ${f(y + .9 * r)} ${f(x - 1.3 * r)} ${f(y - 1.15 * r)} ${f(x)} ${f(y - 1.15 * r)}Z`;
+const scoop = (x, y, r) => { let s = `M${f(x - r)} ${y}A${r} ${r} 0 0 1 ${f(x + r)} ${y}`;
+  for (let k = 0; k < 4; k++) { const x0 = x + r - k * r / 2; s += `Q${f(x0 - r / 4)} ${f(y + .42 * r)} ${f(x0 - r / 2)} ${y}`; } return s + 'Z'; };
+const star5 = (x, y, R0, r = R0 * .45) => { const a = []; for (let i = 0; i < 10; i++) { const g = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r : R0; a.push(x + rr * Math.cos(g), y + rr * Math.sin(g)); } return P(...a); };
+const knot = (x, y) => P(x, y, x - 9, y + 13, x + 9, y + 13);
+
+// 一步：描线 ln / 涂色 fl
+const ln = (c, s, d, say, o = {}) => ({ t: 'line', c, s, d: [].concat(d), say, ...o });
+const fl = (c, d, say, o = {}) => ({ t: 'fill', c, s: o.s || 36, d: [].concat(d), say, ...o });
+
+// ================= 章节和关卡 =================
+const CHAPTERS = [
+  { name: '线条热身', sub: '圆圈、直线、弧线——画画就从这里开始', col: '#ffb648', magnet: .75 },
+  { name: '形状拼拼乐', sub: '把简单的形状拼起来，就能画出好多东西', col: '#4fb6e3', magnet: .6 },
+  { name: '画家的小秘密', sub: '草稿、明暗、遮挡——让画更像真的', col: '#74c461', magnet: .45 },
+  { name: '颜色魔法', sub: '光、远近、冷暖色——用颜色讲故事', col: '#b48cf0', magnet: .35, guide: .75 },
+];
+
+const LEVELS = [
+// ---------- 第 1 章 ----------
+(() => {
+  const sun = C(300, 300, 118), rays = [];
+  for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; rays.push(L(300 + 152 * Math.cos(a), 300 + 152 * Math.sin(a), 300 + 200 * Math.cos(a), 300 + 200 * Math.sin(a))); }
+  return { id: 'sun', name: '笑脸太阳', en: 'Smiley Sun', icon: '☀️', ch: 0,
+    lesson: ['简单的形状', '一个圆圈加上几条直线，就画出了太阳！再难的画，也都是从简单的形状开始的。'],
+    steps: [
+      ln('#e8892b', 9, sun, '沿着虚线画一个大大的圆圈。从绿色的小圆点开始哦！'),
+      ln('#f4a228', 10, rays, '给太阳画上光芒：一条一条短短的直线，从里往外画。'),
+      fl('#ffd23f', sun, '换成黄色，把太阳涂满。放心涂，魔法边框会帮你不涂出去！', { s: 40 }),
+      fl('#ff9aa2', [C(228, 330, 19), C(372, 330, 19)], '用粉红色点两个红红的小脸蛋。', { layer: 'top', s: 18 }),
+      ln('#6b3e26', 8, ['M243 283Q262 262 281 283', 'M319 283Q338 262 357 283', 'M262 338Q300 380 338 338'], '最后画上眯眯眼和大大的笑脸！', { layer: 'top' }),
+    ] };
+})(),
+(() => {
+  const cx = 300, cy = 430;
+  const arc = r => `M${cx - r} ${cy}A${r} ${r} 0 0 1 ${cx + r} ${cy}`;
+  const band = (Ro, r) => `M${cx - Ro} ${cy}A${Ro} ${Ro} 0 0 1 ${cx + Ro} ${cy}L${cx + r} ${cy}A${r} ${r} 0 0 0 ${cx - r} ${cy}Z`;
+  const cl = [cloud(98, 428, 1.15), cloud(502, 428, 1.15)];
+  const cols = [['#ef4444', '红色'], ['#ff9f1c', '橙色'], ['#ffd23f', '黄色'], ['#5cbf4a', '绿色'], ['#4ea8de', '蓝色']];
+  const steps = [ln('#8a6a52', 7, [arc(230), arc(80)], '画两道弯弯的拱桥：先画外面大的，再画里面小的。')];
+  cols.forEach(([c, n], i) => steps.push(fl(c, band(230 - 30 * i, 200 - 30 * i), i ? `下一道涂${n}。` : `彩虹的颜色是有顺序的。最外面一道涂${n}！`, { s: 24 })));
+  steps.push(fl('#ffffff', cl, '用白色涂两朵软软的云，把彩虹的两只脚藏起来。', { layer: 'top', s: 30 }));
+  steps.push(ln('#8fb3d9', 7, cl, '给白云描上淡蓝色的边。', { layer: 'top' }));
+  return { id: 'rainbow', name: '彩虹桥', en: 'Rainbow', icon: '🌈', ch: 0,
+    lesson: ['弧线和颜色顺序', '彩虹的颜色从外到里是：红、橙、黄、绿、蓝……涂色时顺着弧线一个方向涂，颜色会又整齐又漂亮。'], steps };
+})(),
+(() => {
+  const body = 'M300 190C250 150 140 170 140 300C140 420 230 500 280 480C292 476 308 476 320 480C370 500 460 420 460 300C460 170 350 150 300 190Z';
+  const leaf = 'M314 152C338 112 395 104 424 118C404 156 352 168 314 152Z';
+  return { id: 'apple', name: '红苹果', en: 'Shiny Apple', icon: '🍎', ch: 0,
+    lesson: ['高光', '白色的小亮点叫「高光」。只要加上它，东西马上变得亮晶晶、圆鼓鼓的！'],
+    steps: [
+      ln('#8a2f22', 8, body, '先画苹果圆圆的身体，像一颗胖胖的爱心。'),
+      ln('#6b4a2f', 12, 'M300 194C298 166 303 140 316 116', '画一根短短的果柄。'),
+      ln('#3f7d3a', 7, leaf, '再画一片小叶子，两头尖尖的。'),
+      fl('#e8453c', body, '用红色涂苹果。顺着一个方向来回涂，颜色会更整齐。', { s: 40 }),
+      fl('#6cc04a', leaf, '用绿色涂叶子。', { s: 20 }),
+      ln('#3f7d3a', 5, 'M322 148Q370 132 414 121', '给叶子画一条叶脉。', { layer: 'top' }),
+      fl('#ffffff', ER(202, 282, 36, 13, -68), '用白色在左上角画一个小亮点——这就是「高光」！', { layer: 'top', s: 14, tip: '光照到的地方最亮。' }),
+    ] };
+})(),
+// ---------- 第 2 章 ----------
+(() => {
+  const body = E(280, 300, 150, 95), tail = 'M428 300L525 225Q505 300 525 375Z';
+  const finT = 'M220 213Q270 150 340 213', finB = 'M250 392Q292 440 330 390';
+  const sc = [[300, 262], [340, 262], [280, 300], [320, 300], [360, 300], [300, 338], [340, 338]].map(([x, y]) => `M${x} ${y - 16}A16 16 0 0 1 ${x} ${y + 16}`);
+  return { id: 'fish', name: '小金鱼', en: 'Goldfish', icon: '🐟', ch: 1,
+    lesson: ['找形状', '小金鱼 = 椭圆形 + 三角形。看到一样东西，先想一想：它像什么形状？'],
+    steps: [
+      ln('#a65a1f', 8, body, '小鱼的身体是一个椭圆形，像一个扁扁的鸡蛋。'),
+      ln('#a65a1f', 7, [tail, finT, finB], '加上三角形的尾巴，和上下两片小鱼鳍。'),
+      fl('#ff8c42', [tail, finT + 'Z', finB + 'Z'], '用橙色涂尾巴和鱼鳍。', { s: 26 }),
+      fl('#ffc145', body, '用金黄色把身体涂满。', { s: 40 }),
+      ln('#e8892b', 6, sc, '画几片弯弯的鱼鳞，像一个个小括号。', { layer: 'top' }),
+      fl('#ffffff', C(192, 285, 22), '用白色画一只大眼睛。', { layer: 'top', s: 16 }),
+      ln('#a65a1f', 6, [C(192, 285, 22), 'M134 312Q148 320 162 308'], '描一圈眼睛的边，再画一张小嘴巴。', { layer: 'top' }),
+      fl('#2b2118', C(196, 287, 11), '用黑色点上眼珠。', { layer: 'top', s: 12 }),
+      fl('#ffffff', C(200, 282, 4.5), '再用白色点一个小光点，眼睛就有神啦！', { layer: 'top', s: 6 }),
+      ln('#6bb6e8', 5, [C(100, 190, 13), C(78, 142, 9), C(102, 100, 6)], '最后吐几个泡泡！', { layer: 'top' }),
+    ] };
+})(),
+(() => {
+  const wall = 'M170 280H430V480H170Z', roof = P(140, 290, 300, 150, 460, 290), chim = R(375, 170, 30, 76);
+  const doorO = 'M270 480V392A30 30 0 0 1 330 392V480', door = doorO + 'Z', w1 = R(195, 320, 50, 50), w2 = R(355, 320, 50, 50);
+  return { id: 'house', name: '小房子', en: 'Little House', icon: '🏠', ch: 1,
+    lesson: ['方形和三角形', '房子 = 正方形 + 三角形 + 长方形。画直线的诀窍：眼睛先看着要去的终点，手就会画得又直又稳。'],
+    steps: [
+      ln('#7a5c45', 8, wall, '房子的墙是一个方方正正的形状。画直线时，眼睛先看着要去的地方！'),
+      ln('#9c3b2a', 8, roof, '屋顶是一个三角形，像一顶尖尖的帽子。'),
+      ln('#7a5c45', 7, 'M375 216V170H405V242', '在屋顶上画一个小烟囱。'),
+      ln('#7a5c45', 6, [doorO, w1, w2, L(220, 320, 220, 370), L(195, 345, 245, 345), L(380, 320, 380, 370), L(355, 345, 405, 345), C(318, 440, 5)], '画一扇门，再画两扇十字格子的窗户。'),
+      ln('#5a9e48', 7, 'M60 480H540', '在房子下面画一条长长的地平线。'),
+      fl('#ffd8a8', wall, '用浅橙色涂墙。门和窗户先空着！', { out: [door, w1, w2] }),
+      fl('#b5651d', chim, '烟囱涂成砖红色。', { s: 20 }),
+      fl('#e0533d', roof, '屋顶涂成红色。'),
+      fl('#8b5a2b', door, '门涂成木头的棕色。', { s: 20 }),
+      fl('#9ad7f5', [w1, w2], '窗户涂成浅蓝色，像亮亮的玻璃。', { s: 16 }),
+      fl('#8fd16a', RR(60, 480, 480, 44, 14), '房子下面涂一片绿绿的草地。', { s: 30 }),
+      ln('#b9b9b9', 6, 'M392 160C378 140 408 128 394 106C382 86 410 76 400 56', '烟囱里冒出一缕弯弯的烟。', { layer: 'top' }),
+    ] };
+})(),
+(() => {
+  const head = E(300, 320, 150, 125), eL = 'M175 255L185 120L260 205', eR = 'M425 255L415 120L340 205';
+  const eyes = [E(245, 305, 24, 30), E(355, 305, 24, 30)];
+  return { id: 'cat', name: '小橘猫', en: 'Kitty', icon: '🐱', ch: 1,
+    lesson: ['对称', '小猫的脸是「对称」的：左边有什么，右边就有什么，像照镜子一样。画的时候左右对照着看，就会画得很整齐。'],
+    steps: [
+      ln('#8a4b1c', 8, head, '小猫的脸是一个大大的椭圆。'),
+      ln('#8a4b1c', 8, eL, '先画左边的耳朵：一个尖尖的三角形。'),
+      ln('#8a4b1c', 8, eR, '右边也画一个一模一样的——就像照镜子！', { tip: '左右一样，叫做「对称」。' }),
+      fl('#ffb15c', [eL + 'Z', eR + 'Z', head], '用橙色涂满小猫的脸和耳朵。', { s: 40 }),
+      fl('#ffc2cc', [P(195, 228, 200, 155, 240, 203), P(405, 228, 400, 155, 360, 203)], '耳朵里面涂上粉粉的颜色。左边涂完，右边也要涂哦。', { s: 16 }),
+      fl('#b5e48c', eyes, '涂两只绿色的大眼睛，左边一只，右边一只。', { layer: 'top', s: 16 }),
+      ln('#8a4b1c', 6, eyes, '描一描眼睛的边。', { layer: 'top' }),
+      fl('#2b2118', [E(247, 307, 8, 20), E(357, 307, 8, 20)], '用黑色画竖竖的眼珠——猫咪的眼睛就是这样的！', { layer: 'top', s: 10 }),
+      fl('#ffffff', [C(253, 295, 5), C(363, 295, 5)], '两只眼睛都点上白色的小光点。', { layer: 'top', s: 7 }),
+      fl('#ff8fa3', P(286, 358, 314, 358, 300, 374), '画一个粉红色的小鼻子。', { layer: 'top', s: 10 }),
+      ln('#8a4b1c', 5, ['M300 374Q300 392 280 394', 'M300 374Q300 392 320 394', L(215, 368, 120, 352), L(215, 380, 112, 382), L(218, 392, 122, 412), L(385, 368, 480, 352), L(385, 380, 488, 382), L(382, 392, 478, 412)], '画嘴巴和胡须：左边三根，右边也三根。', { layer: 'top' }),
+      ln('#d9772b', 9, [L(300, 205, 300, 238), L(272, 210, 278, 236), L(328, 210, 322, 236)], '额头上画三道花纹，小橘猫就画好啦！', { layer: 'top' }),
+    ] };
+})(),
+// ---------- 第 3 章 ----------
+(() => {
+  const outline = 'M232 270A80 80 0 1 1 352 265A140 115 0 1 1 232 270Z';
+  const wing = 'M325 345Q395 320 412 385Q375 412 325 375', beak = P(214, 200, 176, 217, 214, 234);
+  return { id: 'chick', name: '小黄鸡', en: 'Chick', icon: '🐥', ch: 2,
+    lesson: ['先画草稿', '画画高手的秘密：先用浅浅的线画出大大的形状（这叫「草稿」），再沿着草稿画轮廓、加细节。画完了，草稿线就可以退场啦。'],
+    steps: [
+      ln('#9ec5f0', 4, [C(290, 215, 80), E(300, 370, 140, 115)], '先用浅蓝色，轻轻画两个圆：小圆是头，大椭圆是身体。这叫「草稿」。', { layer: 'sketch', tip: '草稿线要画得轻轻的、浅浅的。' }),
+      ln('#b07a14', 8, outline, '沿着两个圆的外边，描出小鸡的轮廓。中间重叠的线不用描！'),
+      ln('#b07a14', 6, [wing, beak, 'M286 138Q278 108 300 98', 'M294 136Q304 112 322 114'], '加上翅膀、尖尖的小嘴巴，还有头顶的两根呆毛。'),
+      ln('#ff8c1a', 7, ['M265 482L260 525', 'M238 538L260 525L282 538', 'M260 525L260 543', 'M338 482L343 525', 'M321 538L343 525L365 538', 'M343 525L343 543'], '画两只小脚丫，每只有三个脚趾。'),
+      fl('#ffe14d', outline, '用黄色把小鸡涂满。', { s: 40 }),
+      fl('#f7c325', wing + 'Z', '翅膀涂深一点的黄色，这样就能看出来了。', { s: 22 }),
+      fl('#ff8c1a', beak, '嘴巴涂成橙色。', { s: 14 }),
+      fl('#2b2118', C(255, 195, 10), '点一只黑黑的小眼睛。', { layer: 'top', s: 12 }),
+      fl('#ff9aa2', C(262, 236, 12), '再加一个粉红色的小脸蛋。', { layer: 'top', s: 14 }),
+      fl('#ffffff', C(258, 191, 3.5), '眼睛里点一个白色光点。', { layer: 'top', s: 5 }),
+    ] };
+})(),
+(() => {
+  const cap = 'M120 300C120 120 480 120 480 300C430 322 170 322 120 300Z';
+  const stemO = 'M242 312C230 380 226 440 236 472Q300 492 364 472C374 440 370 380 358 312', stem = stemO + 'Z';
+  return { id: 'mushroom', name: '小蘑菇', en: 'Mushroom', icon: '🍄', ch: 2,
+    lesson: ['亮面、暗面和影子', '光从左边照过来，右边照不到光，就会暗一点；地上还会有一块影子。加上暗面和影子，平平的画就变得「立体」了！'],
+    steps: [
+      ln('#7a2e22', 8, cap, '先画蘑菇的伞盖，像一把撑开的小伞。'),
+      ln('#8a6a45', 8, stemO, '伞下面是胖胖的蘑菇柄。'),
+      ln('#e8a317', 6, C(80, 80, 32), '在左上角画一个小太阳——光就是从这里照过来的！'),
+      fl('#ffd23f', C(80, 80, 32), '把小太阳涂成黄色。', { s: 24 }),
+      fl('#d8cfbd', E(300, 478, 125, 16), '太阳照着蘑菇，地上会有一块影子。用灰色涂一涂。', { s: 22, tip: '影子让蘑菇稳稳地站在地上。' }),
+      fl('#f6e7cf', stem, '蘑菇柄涂成奶油色。', { s: 30 }),
+      fl('#ef4b3f', cap, '伞盖涂成红色。', { s: 40 }),
+      fl('#bf2f2a', 'M400 150C470 190 500 260 490 320L420 330C450 280 448 210 390 160Z', '伞盖的右边照不到光，涂深一点的红色——这叫「暗面」。', { clip: [cap], s: 26 }),
+      fl('#dcc5a0', ['M330 312C345 380 345 440 338 482L390 482L390 312Z', 'M230 300H370V340C330 352 270 352 230 340Z'], '蘑菇柄的右边，还有伞盖下面，也涂深一点。', { clip: [stem], s: 20 }),
+      fl('#ffffff', [C(205, 245, 22), C(300, 200, 26), C(390, 240, 20), C(345, 282, 13), C(252, 288, 12)], '最后在伞盖上点几个白色圆点。', { layer: 'top', s: 16 }),
+      ln('#4c9a3c', 6, ['M150 482L162 452L172 482', 'M172 482L186 446L198 482', 'M410 482L420 455L432 482', 'M432 482L446 448L456 482'], '旁边长几棵小草。', { layer: 'top' }),
+    ] };
+})(),
+(() => {
+  const Rs = scoop(352, 300, 62), Ls = scoop(248, 300, 62), Ts = scoop(300, 250, 64), cone = P(218, 300, 300, 520, 382, 300);
+  const waffle = []; for (let k = 0; k < 5; k++) { waffle.push(L(150, 260 + k * 45, 450, 410 + k * 45), L(450, 260 + k * 45, 150, 410 + k * 45)); }
+  return { id: 'icecream', name: '三球冰淇淋', en: 'Ice Cream', icon: '🍦', ch: 2,
+    lesson: ['前后遮挡', '前面的东西会挡住后面的东西。先画最前面的，后面的只画看得见的部分——这样画，东西就有了前和后。'],
+    steps: [
+      ln('#4f9a7c', 7, Rs, '先画最前面的绿色冰淇淋球：上面圆圆，下面是波浪。'),
+      ln('#cf5f86', 7, Ls, '再画左边的粉色球。被绿色球挡住的地方不用画！', { out: [Rs], tip: '看不见的地方就不画。' }),
+      ln('#7a4a35', 7, Ts, '最上面的巧克力球在后面，只画露出来的部分。', { out: [Ls, Rs] }),
+      ln('#b07a3a', 7, cone, '下面的蛋筒是一个倒三角形。', { out: [Ls, Rs] }),
+      ln('#b0202a', 6, [C(300, 168, 18), 'M302 150Q306 124 326 114'], '顶上放一颗红樱桃。'),
+      ln('#c98b45', 5, waffle, '给蛋筒画上斜斜的格子。', { clip: [cone], out: [Ls, Rs] }),
+      fl('#f2c27b', cone, '蛋筒涂成饼干的颜色。', { out: [Ls, Rs], s: 30 }),
+      fl('#a0674b', Ts, '巧克力球涂成棕色。', { out: [Ls, Rs], s: 30 }),
+      fl('#ffa6c1', Ls, '草莓球涂成粉红色。', { out: [Rs], s: 30 }),
+      fl('#9be3c3', Rs, '薄荷球涂成浅绿色。', { s: 30 }),
+      fl('#e0303a', C(300, 168, 18), '樱桃涂成红色。', { layer: 'top', s: 14 }),
+      fl('#ffffff', C(293, 161, 4.5), '樱桃上点一个小高光，亮晶晶！', { layer: 'top', s: 6 }),
+    ] };
+})(),
+// ---------- 第 4 章 ----------
+(() => {
+  const B = [[300, 190, 80, '#ef476f', '#a3203f', '#c42f56', '红'], [160, 250, 72, '#4ea8de', '#2a6f9e', '#2f7fb8', '蓝'], [440, 250, 72, '#ffd166', '#c48a00', '#eba625', '黄']];
+  const bal = B.map(([x, y, r]) => balloon(x, y, r)), kn = B.map(([x, y, r]) => knot(x, Math.round(y + 1.05 * r)));
+  const steps = [fl('#ffd23f', C(66, 66, 28), '先在左上角涂一个小太阳。光从哪里来，决定了亮的地方和暗的地方。', { s: 22 })];
+  B.forEach(([x, y, r, c, o, d, n], i) => steps.push(ln(o, 7, [bal[i], kn[i]], i ? `再画${n}气球。` : '画中间的红气球：上面圆、下面尖，像一颗倒过来的水滴。')));
+  steps.push(ln('#8a8a8a', 4, ['M300 287C285 360 318 430 300 522', 'M160 339C165 400 250 440 298 522', 'M440 339C435 400 350 440 302 522'], '给三个气球都系上细细的绳子。'));
+  B.forEach(([x, y, r, c, o, d, n], i) => steps.push(fl(c, [bal[i], kn[i]], `把${n}气球涂满。`, { s: 36 })));
+  B.forEach(([x, y, r, c, o, d, n], i) => steps.push(fl(d, bal[i], `${n}气球的右下边背着光，涂深一点的${n}色。`, { out: [balloon(x - .2 * r, y - .18 * r, .93 * r)], s: 18, tip: i ? '' : '同一个颜色，有深有浅，就有了立体感。' })));
+  steps.push(fl('#ffffff', B.map(([x, y, r]) => ER(x - .4 * r, y - .55 * r, .26 * r, .1 * r, -48)), '在每个气球的左上角，加一道白白的高光！', { layer: 'top', s: 10 }));
+  return { id: 'balloons', name: '三个气球', en: 'Balloons', icon: '🎈', ch: 3,
+    lesson: ['光的方向', '光从左上角照过来：迎着光的地方最亮，加上白色高光；背着光的右下边颜色深一点。记住光从哪里来，画就会变得圆滚滚的！'], steps };
+})(),
+(() => {
+  const frame = RR(40, 40, 520, 520, 28);
+  const mtn = 'M40 330L150 210L240 290L345 175L465 300L560 225V380H40Z', ridge = 'M40 330L150 210L240 290L345 175L465 300L560 225';
+  const hillO = 'M40 405Q200 320 380 392Q480 365 560 385', hill = hillO + 'V560H40Z';
+  const trunk = 'M178 520L186 395H214L222 520Z', crown = bumpy(200, 340, 62, 8);
+  return { id: 'landscape', name: '远山和大树', en: 'Near & Far', icon: '🌳', ch: 3,
+    lesson: ['近和远', '近的东西大大的、颜色鲜艳、线条清楚；远的东西小小的、颜色淡淡的、有点发蓝。这样画，一张平平的纸也能看出很远很远！'],
+    steps: [
+      ln('#8a6a45', 7, frame, '先画一个圆角的画框——我们要画一幅风景画！'),
+      ln('#2f5d2f', 7, [crown, trunk], '最近的大树先画：它离我们近，所以又大又清楚。', { out: [], tip: '近处的东西画大一点。' }),
+      ln('#3f7d3a', 6, hillO, '画一道弯弯的小山坡，被大树挡住的地方不用画。', { out: [crown, trunk], clip: [frame] }),
+      ln('#a3aed6', 5, ridge, '远处的山，线条画得浅浅的、细细的。', { out: [hill, crown, trunk], clip: [frame] }),
+      fl('#cfeaff', frame, '天空涂成浅浅的蓝色。', { out: [mtn, hill, crown], s: 50 }),
+      fl('#ffd23f', C(470, 110, 34), '右上角涂一个太阳。', { s: 26 }),
+      fl('#b9c4ea', mtn, '远山涂上淡淡的蓝紫色——越远的东西，颜色越淡、越蓝。', { out: [hill, crown], clip: [frame], s: 36 }),
+      fl('#7bc96f', hill, '小山坡涂成绿色。', { out: [crown, trunk], clip: [frame], s: 44 }),
+      fl('#8b5a2b', trunk, '树干涂成棕色。', { s: 20 }),
+      fl('#3fa34d', crown, '大树的叶子用鲜艳的绿色——近处的颜色要鲜艳！', { s: 36 }),
+      fl('#a9d5a0', [C(471, 343, 16), C(520, 362, 11)], '远处的小树：小小的、淡淡的，不用画边线。', { layer: 'top', s: 14 }),
+      ln('#b99b7a', 4, ['M471 358V378', 'M520 372V384'], '给小树加上细细的树干。', { layer: 'top' }),
+      ln('#5d5d5d', 4, ['M280 130Q296 114 312 130Q328 114 344 130', 'M400 182Q406 176 412 182Q418 176 424 182'], '天上飞过两只小鸟：近的大一点，远的小一点。', { layer: 'top' }),
+    ] };
+})(),
+(() => {
+  const frame = RR(40, 40, 520, 520, 28);
+  const body = 'M300 110C372 170 382 300 360 400H240C218 300 228 170 300 110Z';
+  const finL = P(250, 315, 180, 430, 245, 402), finR = P(350, 315, 420, 430, 355, 402);
+  const flame = 'M252 400Q262 470 300 528Q338 470 348 400Z', flameIn = 'M272 400Q282 450 300 488Q318 450 328 400Z';
+  const nose = 'M300 110C340 143 355 165 362 185Q300 200 238 185C245 165 260 143 300 110Z';
+  const stars = [[470, 105, 15], [500, 290, 12], [100, 300, 13], [490, 470, 15], [110, 470, 11], [190, 200, 9], [420, 190, 9]].map(([x, y, r]) => star5(x, y, r));
+  const moon = C(130, 125, 42), moonCut = C(150, 108, 38);
+  return { id: 'rocket', name: '夜空小火箭', en: 'Night Rocket', icon: '🚀', ch: 3,
+    lesson: ['冷色和暖色', '红、橙、黄是「暖色」，像火一样热乎乎；蓝、紫是「冷色」，像夜晚一样凉凉的。冷色衬着暖色，火焰就显得特别亮！'],
+    steps: [
+      ln('#3b3f6b', 7, frame, '画一个画框：今晚我们要画夜空里的小火箭！'),
+      ln('#555b6e', 8, body, '火箭的身体：上面尖尖，下面平平。'),
+      ln('#555b6e', 7, [finL, finR], '两边各画一片三角形的翅膀。', { out: [body] }),
+      ln('#555b6e', 6, [C(300, 260, 36), C(300, 260, 26), 'M238 186Q300 202 362 186'], '画一个圆圆的窗户，再画一条线分出火箭的尖头。'),
+      ln('#ff7a1a', 6, [flame, flameIn], '火箭屁股喷出火焰！', { out: [body] }),
+      fl('#26306e', frame, '夜空涂成深蓝色——蓝色是「冷色」，凉凉的、静静的。', { out: [body, finL, finR, flame], s: 50 }),
+      fl('#f4f1ea', body, '火箭身体涂成白色。', { s: 36 }),
+      fl('#ef476f', nose, '尖头涂成红色。', { clip: [body], s: 24 }),
+      fl('#ef476f', [finL, finR], '两片翅膀也涂成红色。', { out: [body], s: 20 }),
+      fl('#5ec8f2', C(300, 260, 26), '窗户涂成亮亮的天蓝色。', { s: 18 }),
+      fl('#ff8c1a', flame, '火焰外面涂橙色——橙色是「暖色」，热乎乎的！', { out: [body, flameIn], s: 22 }),
+      fl('#ffd23f', flameIn, '火焰里面涂黄色，最热的地方最亮。', { out: [body], s: 16 }),
+      fl('#ffe066', [moon, ...stars], '最后点亮弯弯的月亮和小星星！', { layer: 'top', out: [moonCut], s: 14 }),
+    ] };
+})(),
+];
+LEVELS.forEach((lv, i) => { lv.idx = i; const ch = CHAPTERS[lv.ch]; lv.magnet = ch.magnet; lv.guide = ch.guide || 1; });
+const FREE = { id: 'free', free: true, name: '自由画板', icon: '🎨', idx: -1, magnet: 0, guide: 0, steps: [{ t: 'free', say: '想画什么就画什么！试试彩虹笔吧。', c: '#2f6fd6', s: 10, layer: 'line', d: [] }] };
+
+// ================= 存档 =================
+const KEY = 'littlePainter.v1', GKEY = 'littlePainter.gallery';
+const store = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } })();
+store.stars = store.stars || {}; store.chal = store.chal || {}; if (store.sound === undefined) store.sound = true;
+const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} };
+let gallery = (() => { try { return JSON.parse(localStorage.getItem(GKEY)) || []; } catch (e) { return []; } })();
+function saveGallery() {
+  while (gallery.length) { try { localStorage.setItem(GKEY, JSON.stringify(gallery)); return; } catch (e) { gallery.pop(); } }
+  try { localStorage.setItem(GKEY, '[]'); } catch (e) {}
+}
+
+// ================= 路径工具 =================
+const $ = s => document.querySelector(s);
+const P2c = new Map();
+const P2 = d => { let p = P2c.get(d); if (!p) { p = new Path2D(d); P2c.set(d, p); } return p; };
+const OUTc = new Map();
+const outPath = d => { let p = OUTc.get(d); if (!p) { p = new Path2D(); p.rect(-60, -60, 720, 720); p.addPath(P2(d)); OUTc.set(d, p); } return p; };
+const hitCtx = document.createElement('canvas').getContext('2d');
+const inP = (d, x, y) => hitCtx.isPointInPath(P2(d), x, y);
+const svgNS = 'http://www.w3.org/2000/svg';
+const svgEl = document.createElementNS(svgNS, 'svg');
+svgEl.setAttribute('width', '1'); svgEl.setAttribute('height', '1');
+svgEl.style.cssText = 'position:absolute;left:-10px;top:-10px;visibility:hidden';
+const svgPath = document.createElementNS(svgNS, 'path'); svgEl.appendChild(svgPath); document.body.appendChild(svgEl);
+function samplePath(d, gap) {
+  svgPath.setAttribute('d', d); const len = svgPath.getTotalLength(), n = Math.max(2, Math.ceil(len / gap)), out = [];
+  for (let i = 0; i <= n; i++) { const p = svgPath.getPointAtLength(len * i / n); out.push([p.x, p.y]); }
+  return out;
+}
+const bboxOf = d => { svgPath.setAttribute('d', d); return svgPath.getBBox(); };
+const layerOf = st => st.layer || (st.t === 'fill' ? 'under' : 'line');
+const structOK = (st, x, y) => (!st.clip || st.clip.every(d => inP(d, x, y))) && (!st.out || !st.out.some(d => inP(d, x, y)));
+function applyStruct(ctx, st) { (st.clip || []).forEach(d => ctx.clip(P2(d))); (st.out || []).forEach(d => ctx.clip(outPath(d), 'evenodd')); }
+const unionOf = st => P2(st.d.join(' '));
+function hexA(hex, a) { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; }
+function lum(hex) { const n = parseInt(hex.slice(1), 16); return (.299 * (n >> 16) + .587 * ((n >> 8) & 255) + .114 * (n & 255)) / 255; }
+
+// 预先算好每一步的取样点（描线）或格子遮罩（涂色）
+const G = 4, GN = ART / G;
+function prepStep(lv, i) {
+  lv._prep = lv._prep || [];
+  if (lv._prep[i]) return lv._prep[i];
+  const st = lv.steps[i], pr = {};
+  if (st.t === 'line') {
+    pr.paths = st.d.map(d => samplePath(d, 4).filter(p => structOK(st, p[0], p[1])));
+    pr.samples = pr.paths.flat();
+  } else if (st.t === 'fill') {
+    let x0 = ART, y0 = ART, x1 = 0, y1 = 0;
+    st.d.forEach(d => { const b = bboxOf(d); x0 = Math.min(x0, b.x); y0 = Math.min(y0, b.y); x1 = Math.max(x1, b.x + b.width); y1 = Math.max(y1, b.y + b.height); });
+    const mask = new Uint8Array(GN * GN); let cnt = 0;
+    for (let gy = Math.max(0, Math.floor(y0 / G)); gy < Math.min(GN, Math.ceil(y1 / G)); gy++)
+      for (let gx = Math.max(0, Math.floor(x0 / G)); gx < Math.min(GN, Math.ceil(x1 / G)); gx++) {
+        const x = gx * G + G / 2, y = gy * G + G / 2;
+        if (st.d.some(d => inP(d, x, y)) && structOK(st, x, y)) { mask[gy * GN + gx] = 1; cnt++; }
+      }
+    pr.mask = mask; pr.cnt = cnt; pr.bb = [x0, y0, x1, y1];
+  }
+  return lv._prep[i] = pr;
+}
+
+// ================= 状态 =================
+const S = { lv: null, step: 0, strokes: [], color: '#2b2118', size: 10, tool: 'pen', magic: true, magnet: true, challenge: false,
+  penMode: false, stepDone: [], demo: null, missPts: [], missUntil: 0, skipArm: -1, finishing: false };
+const curStep = () => S.lv.steps[S.step];
+const PALETTE = ['#2b2118', '#6b4a2f', '#9aa0a6', '#ffffff', '#e8453c', '#ff7aa2', '#ffb3c1', '#ff8c1a', '#ffd23f', '#fff1a8', '#6cc04a', '#2f8f4e', '#5ec8f2', '#2f6fd6', '#25306b', '#9b6bd6', '#f2c27b', 'rainbow'];
+const SIZES = [5, 10, 22, 44];
+const LAYERS = ['sketch', 'under', 'line', 'top'];
+
+// ================= 画板 =================
+const cv = {}, cx = {};
+LAYERS.concat('guide').forEach(n => { cv[n] = $('#cv-' + n); cx[n] = cv[n].getContext('2d'); });
+const board = $('#board'), touchEl = $('#touch');
+let K = 1, PX = 600;
+function layoutBoard() {
+  const r = $('#boardWrap').getBoundingClientRect();
+  const size = Math.max(200, Math.floor(Math.min(r.width, r.height) - 6));
+  board.style.width = board.style.height = size + 'px';
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  PX = Math.min(2048, Math.round(size * dpr)); K = PX / ART;
+  for (const n in cv) { cv[n].width = cv[n].height = PX; }
+  LAYERS.forEach(renderLayer);
+  renderRef();
+}
+function resetCtx(ctx) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; }
+function renderLayer(name) {
+  const ctx = cx[name]; resetCtx(ctx); ctx.clearRect(0, 0, PX, PX); ctx.setTransform(K, 0, 0, K, 0, 0);
+  S.strokes.forEach(s => { if (s.layer === name) drawStroke(ctx, s); });
+}
+
+// ---- 笔画：记录成矢量，画的时候和重放时用同一套代码 ----
+const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+const sw = (s, q) => s.w * (s.pen ? (.45 + 1.1 * q[2]) : 1);
+const scol = (s, q) => s.color === 'rainbow' ? `hsl(${Math.round(q[3] * .9) % 360},88%,58%)` : s.color;
+function clipFor(ctx, s) {
+  const st = S.lv.steps[s.step]; if (!st || st.t === 'free') return;
+  if (st.t === 'line') { applyStruct(ctx, st); return; }
+  if (!s.magic) return;
+  ctx.clip(s.reg >= 0 ? P2(st.d[s.reg]) : unionOf(st));
+  applyStruct(ctx, st);
+}
+function beginStroke(ctx, s) { ctx.save(); clipFor(ctx, s); if (s.tool === 'eraser') ctx.globalCompositeOperation = 'destination-out'; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; }
+function seg(ctx, s, i) {
+  const p = s.pts, n = p.length;
+  if (i === 0) { const q = p[0]; ctx.fillStyle = scol(s, q); ctx.beginPath(); ctx.arc(q[0], q[1], sw(s, q) / 2, 0, Math.PI * 2); ctx.fill(); return; }
+  let a, b, c;
+  if (i === -1) { if (n < 2) return; a = n === 2 ? p[0] : mid(p[n - 2], p[n - 1]); c = a; b = p[n - 1]; i = n - 1; }
+  else { a = i === 1 ? p[0] : mid(p[i - 2], p[i - 1]); c = p[i - 1]; b = mid(p[i - 1], p[i]); }
+  ctx.strokeStyle = scol(s, p[i]); ctx.lineWidth = sw(s, p[i - 1] || p[i]);
+  ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.quadraticCurveTo(c[0], c[1], b[0], b[1]); ctx.stroke();
+}
+function drawStroke(ctx, s) { beginStroke(ctx, s); for (let i = 0; i < s.pts.length; i++) seg(ctx, s, i); seg(ctx, s, -1); ctx.restore(); }
+
+// ---- 输入 ----
+let act = null;
+function toArt(e) { const r = touchEl.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * ART, (e.clientY - r.top) / r.height * ART]; }
+function magnetize(x, y) {
+  const st = curStep();
+  if (st.t !== 'line' || !S.magnet || S.challenge || !S.lv.magnet) return [x, y];
+  const smp = prepStep(S.lv, S.step).samples; let best = 1e9, bx = 0, by = 0;
+  for (const q of smp) { const dx = q[0] - x, dy = q[1] - y, d = dx * dx + dy * dy; if (d < best) { best = d; bx = q[0]; by = q[1]; } }
+  const d = Math.sqrt(best), Rm = 34;
+  if (d >= Rm) return [x, y];
+  const t = d < Rm * .45 ? 1 : 1 - (d - Rm * .45) / (Rm * .55), k = S.lv.magnet * t;
+  return [x + (bx - x) * k, y + (by - y) * k];
+}
+function regionAt(st, x, y) {
+  let best = -1, area = 1e12;
+  st.d.forEach((d, i) => { if (inP(d, x, y)) { const b = bboxOf(d), a = b.width * b.height; if (a < area) { area = a; best = i; } } });
+  return best;
+}
+touchEl.addEventListener('pointerdown', e => {
+  if (e.pointerType === 'pen' && !S.penMode) { S.penMode = true; $('#penBadge').hidden = false; toast('✏️ 认出手写笔啦！手掌放在屏幕上也不会乱画。'); }
+  if (S.penMode && e.pointerType === 'touch') return;
+  if (act || S.finishing || !S.lv) return;
+  e.preventDefault(); audio();
+  try { touchEl.setPointerCapture(e.pointerId); } catch (_) {}
+  const st = curStep(); let [x, y] = toArt(e); [x, y] = magnetize(x, y);
+  const s = { step: S.step, layer: layerOf(st), color: S.tool === 'eraser' ? '#000' : S.color, w: S.tool === 'eraser' ? Math.max(S.size, 16) * 1.3 : S.size,
+    tool: S.tool, pen: e.pointerType === 'pen', magic: S.magic, reg: -1, pts: [] };
+  if (st.t === 'fill' && S.magic) s.reg = regionAt(st, x, y);
+  const pr = s.pen ? Math.max(.15, e.pressure || .5) : .5;
+  s.pts.push([x, y, pr, 0]);
+  act = { id: e.pointerId, s, sx: x, sy: y, len: 0, pr, ctx: cx[s.layer] };
+  beginStroke(act.ctx, s); seg(act.ctx, s, 0);
+  S.demo = null;
+});
+function addPoint(e, last) {
+  const s = act.s, st = curStep();
+  let [x, y] = magnetize(...toArt(e));
+  if (s.pen) act.pr = act.pr * .7 + Math.max(.15, e.pressure || act.pr) * .3;
+  const k = last ? 1 : (st.t === 'line' ? (s.pen ? .5 : .42) : .65);
+  act.sx += (x - act.sx) * k; act.sy += (y - act.sy) * k;
+  const lp = s.pts[s.pts.length - 1], d = Math.hypot(act.sx - lp[0], act.sy - lp[1]);
+  if (d < (last ? .5 : 1.5)) return;
+  act.len += d;
+  s.pts.push([Math.round(act.sx * 10) / 10, Math.round(act.sy * 10) / 10, Math.round(act.pr * 100) / 100, Math.round(act.len)]);
+  seg(act.ctx, s, s.pts.length - 1);
+}
+touchEl.addEventListener('pointermove', e => {
+  if (!act || e.pointerId !== act.id) return;
+  e.preventDefault();
+  const list = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+  (list.length ? list : [e]).forEach(ev => addPoint(ev, false));
+});
+function endStroke(e, cancel) {
+  if (!act || e.pointerId !== act.id) return;
+  if (!cancel) addPoint(e, true);
+  seg(act.ctx, act.s, -1); act.ctx.restore();
+  S.strokes.push(act.s); act = null;
+  afterStroke();
+}
+touchEl.addEventListener('pointerup', e => endStroke(e, false));
+touchEl.addEventListener('pointercancel', e => endStroke(e, true));
+document.addEventListener('gesturestart', e => e.preventDefault());
+document.addEventListener('contextmenu', e => { if (!$('#studio').hidden) e.preventDefault(); });
+
+// ================= 评分 =================
+const evC = document.createElement('canvas'); evC.width = evC.height = GN;
+const evX = evC.getContext('2d', { willReadFrequently: true });
+function distSeg(px, py, ax, ay, bx, by) {
+  const vx = bx - ax, vy = by - ay, l = vx * vx + vy * vy; let t = l ? ((px - ax) * vx + (py - ay) * vy) / l : 0;
+  t = t < 0 ? 0 : t > 1 ? 1 : t; const dx = ax + vx * t - px, dy = ay + vy * t - py; return Math.sqrt(dx * dx + dy * dy);
+}
+function evalStep(i) {
+  const lv = S.lv, st = lv.steps[i];
+  if (st.t === 'free') return { cov: 1, score: 1, miss: [] };
+  const pr = prepStep(lv, i), strokes = S.strokes.filter(s => s.step === i);
+  if (st.t === 'line') {
+    const segs = [];
+    strokes.forEach(s => { if (s.tool !== 'pen') return; const p = s.pts; for (let k = 0; k < p.length; k++) { const a = p[Math.max(0, k - 1)], b = p[k]; segs.push([a[0], a[1], b[0], b[1], s.w / 2 + 10]); } });
+    const miss = [], per = []; let hit = 0, total = 0;
+    pr.paths.forEach(path => {
+      let h = 0;
+      for (const q of path) {
+        let ok = false;
+        for (const g of segs) { if (Math.abs(g[0] - q[0]) > 60 && Math.abs(g[2] - q[0]) > 60) continue; if (distSeg(q[0], q[1], g[0], g[1], g[2], g[3]) <= g[4]) { ok = true; break; } }
+        if (ok) h++; else miss.push(q);
+      }
+      hit += h; total += path.length; per.push(path.length ? h / path.length : 1);
+    });
+    const cov = total ? hit / total : 1;
+    let tot = 0, stray = 0;
+    strokes.forEach(s => { if (s.tool !== 'pen') return; for (let k = 0; k < s.pts.length; k += 2) { tot++; const p = s.pts[k]; let m = 1e9;
+      for (const q of pr.samples) { const dx = q[0] - p[0], dy = q[1] - p[1], d = dx * dx + dy * dy; if (d < m) m = d; }
+      if (Math.sqrt(m) > 26 + s.w / 2) stray++; } });
+    const sr = tot ? stray / tot : 0;
+    return { cov, per, miss, score: Math.max(0, Math.min(1, cov - .6 * sr)) };
+  }
+  resetCtx(evX); evX.clearRect(0, 0, GN, GN); evX.setTransform(1 / G, 0, 0, 1 / G, 0, 0);
+  strokes.forEach(s => drawStroke(evX, s));
+  const data = evX.getImageData(0, 0, GN, GN).data, miss = [];
+  let hit = 0, out = 0;
+  const A = k => k >= 0 && k < GN * GN && data[k * 4 + 3] > 50;
+  for (let k = 0; k < GN * GN; k++) {
+    const a = A(k);
+    if (pr.mask[k]) {   // 差一格以内也算涂到了：小朋友涂到边上就够了
+      if (a || A(k - 1) || A(k + 1) || A(k - GN) || A(k + GN)) hit++; else miss.push([(k % GN) * G + G / 2, Math.floor(k / GN) * G + G / 2]);
+    } else if (a) out++;
+  }
+  const cov = pr.cnt ? hit / pr.cnt : 1, stray = pr.cnt ? out / pr.cnt : 0;
+  const step = Math.max(1, Math.floor(miss.length / 260));
+  return { cov, miss: miss.filter((_, j) => j % step === 0), score: Math.max(0, Math.min(1, cov - .4 * stray)) };
+}
+const thrOf = st => st.t === 'line' ? .9 : .86;
+
+// ================= 引导层（虚线、色块、起点、示范） =================
+let lastGuide = 0;
+function drawGuide(now) {
+  const g = cx.guide; resetCtx(g); g.clearRect(0, 0, PX, PX);
+  if (!S.lv || S.lv.free || S.finishing) return;
+  g.setTransform(K, 0, 0, K, 0, 0);
+  const st = curStep(), pr = prepStep(S.lv, S.step), alpha = S.challenge ? 0 : S.lv.guide;
+  const pulse = .5 + .5 * Math.sin(now / 320);
+  if (alpha > 0) {
+    g.save(); g.globalAlpha = alpha; g.lineCap = 'round'; g.lineJoin = 'round';
+    if (st.t === 'line') {
+      const per = S._per || [];
+      g.save(); applyStruct(g, st);
+      g.strokeStyle = hexA(st.c, .13); g.lineWidth = st.s + 16; st.d.forEach((d, j) => { if ((per[j] || 0) < .9) g.stroke(P2(d)); });
+      g.setLineDash([8, 9]); g.lineDashOffset = -now / 45; g.lineWidth = 2.6;
+      st.d.forEach((d, j) => { g.strokeStyle = (per[j] || 0) >= .9 ? 'rgba(255,255,255,.35)' : 'rgba(95,72,55,.6)'; g.stroke(P2(d)); });
+      g.restore();
+      pr.paths.forEach((pp, j) => {
+        if (pp.length < 3 || (per[j] || 0) > .6) return;
+        const a = pp[0], b = pp[Math.min(5, pp.length - 1)], ang = Math.atan2(b[1] - a[1], b[0] - a[0]);
+        g.fillStyle = `rgba(92,191,90,${.25 + .2 * pulse})`; g.beginPath(); g.arc(a[0], a[1], 13 + 4 * pulse, 0, 7); g.fill();
+        g.fillStyle = '#4caf50'; g.beginPath(); g.arc(a[0], a[1], 7, 0, 7); g.fill();
+        g.save(); g.translate(a[0], a[1]); g.rotate(ang); g.fillStyle = '#4caf50';
+        g.beginPath(); g.moveTo(26, 0); g.lineTo(16, -6); g.lineTo(16, 6); g.closePath(); g.fill(); g.restore();
+      });
+    } else {
+      const light = lum(st.c) > .86, tint = light ? '#8fb6e0' : st.c;
+      g.save(); applyStruct(g, st);
+      g.fillStyle = hexA(tint, (light ? .16 : .13) + .09 * pulse); g.fill(unionOf(st));
+      g.setLineDash([7, 8]); g.lineDashOffset = -now / 60; g.strokeStyle = light ? 'rgba(80,120,170,.65)' : hexA(st.c, .85); g.lineWidth = 2.2;
+      st.d.forEach(d => g.stroke(P2(d)));
+      g.restore();
+    }
+    g.restore();
+  }
+  if (S.missUntil > now) {
+    g.fillStyle = `rgba(255,110,60,${.35 + .45 * pulse})`;
+    for (const q of S.missPts) { g.beginPath(); g.arc(q[0], q[1], st.t === 'line' ? 4.5 : 3.2, 0, 7); g.fill(); }
+  }
+  if (S.demo) drawDemo(g, now, st, pr);
+}
+function demoPath(st, pr) {
+  if (st.t === 'line') return pr.paths.filter(p => p.length);
+  const [x0, y0, x1, y1] = pr.bb, pts = [], gap = Math.max(10, Math.min(26, (y1 - y0) / 6));
+  let dir = 0;
+  for (let y = y0 + gap / 2; y < y1; y += gap, dir ^= 1) {
+    const row = [];
+    for (let x = x0; x <= x1; x += 6) { const gx = Math.floor(x / G), gy = Math.floor(y / G); if (gx >= 0 && gy >= 0 && gx < GN && gy < GN && pr.mask[gy * GN + gx]) row.push([x, y]); }
+    if (row.length) { if (dir) row.reverse(); pts.push(...row); }
+  }
+  return [pts];
+}
+function drawDemo(g, now, st, pr) {
+  const D = S.demo; if (!D.paths) D.paths = demoPath(st, pr);
+  const total = D.paths.reduce((a, p) => a + p.length, 0); if (!total) { S.demo = null; return; }
+  const dur = Math.min(4200, 1400 + total * 4), t = (now - D.t0) / dur;
+  if (t > 1.35) { S.demo = null; return; }
+  let left = Math.floor(Math.min(1, t) * total), tip = null;
+  g.save(); if (st.t === 'fill') { g.clip(unionOf(st)); applyStruct(g, st); }
+  g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = hexA(st.c === '#ffffff' ? '#8fb6e0' : st.c, .55);
+  g.lineWidth = st.t === 'line' ? st.s : Math.min(st.s, 18);
+  for (const p of D.paths) {
+    if (left <= 0) break; const n = Math.min(p.length, left); left -= n;
+    g.beginPath(); g.moveTo(p[0][0], p[0][1]); for (let k = 1; k < n; k++) g.lineTo(p[k][0], p[k][1]); g.stroke(); tip = p[n - 1];
+  }
+  g.restore();
+  if (tip) { g.font = '40px "Apple Color Emoji","Segoe UI Emoji",sans-serif'; g.textBaseline = 'bottom'; g.textAlign = 'left'; g.fillText(st.t === 'line' ? '✏️' : '🖍️', tip[0] - 4, tip[1] + 6); }
+}
+function loop(now) {
+  if (!$('#studio').hidden && now - lastGuide > 30) { lastGuide = now; drawGuide(now); }
+  requestAnimationFrame(loop);
+}
+
+// ================= 样本图 =================
+function drawStepArt(ctx, st) {
+  if (st.t === 'free') return;
+  ctx.save(); applyStruct(ctx, st);
+  if (st.t === 'fill') { ctx.fillStyle = st.c; ctx.fill(unionOf(st)); }
+  else { ctx.strokeStyle = st.c; ctx.lineWidth = st.s; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; st.d.forEach(d => ctx.stroke(P2(d))); }
+  ctx.restore();
+}
+function drawArt(ctx, lv, sketch) {
+  ['sketch', 'under', 'line', 'top'].forEach(Ly => { if (Ly === 'sketch' && !sketch) return; lv.steps.forEach(st => { if (layerOf(st) === Ly) drawStepArt(ctx, st); }); });
+}
+function paintCanvas(canvas, lv, cssSize, hi) {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2), px = Math.round(cssSize * dpr);
+  canvas.width = canvas.height = px; const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#fffdf7'; ctx.fillRect(0, 0, px, px); ctx.setTransform(px / ART, 0, 0, px / ART, 0, 0);
+  if (hi === undefined) { drawArt(ctx, lv, false); return; }
+  drawArt(ctx, lv, false);
+  ctx.fillStyle = 'rgba(255,253,247,.62)'; ctx.fillRect(0, 0, ART, ART);
+  const st = lv.steps[hi];
+  ctx.save(); ctx.shadowColor = 'rgba(255,150,50,.9)'; ctx.shadowBlur = 14 * px / ART; drawStepArt(ctx, st); ctx.restore();
+  drawStepArt(ctx, st);
+}
+function renderRef() {
+  if (!S.lv || S.lv.free) return;
+  const c = $('#ref'), w = c.getBoundingClientRect().width || 200;
+  paintCanvas(c, S.lv, w, S.step);
+}
+
+// ================= 工作室界面 =================
+function openLevel(lv, opt = {}) {
+  S.lv = lv; S.step = 0; S.challenge = !!opt.challenge; S.strokes = []; S.stepDone = []; S.finishing = false; S.demo = null; S.missUntil = 0; S.skipArm = -1; S._per = [];
+  S.magic = true; S.magnet = !S.challenge;
+  $('#home').hidden = true; $('#studio').hidden = false;
+  $('#lvIcon').textContent = lv.icon; $('#lvName').textContent = lv.name; $('#chalTag').hidden = !S.challenge;
+  $('#refCard').hidden = !!lv.free; $('#togs').hidden = !!lv.free; $('#demoBtn').hidden = !!lv.free;
+  cv.sketch.style.transition = 'none'; cv.sketch.style.opacity = 1;
+  requestAnimationFrame(() => { cv.sketch.style.transition = ''; });
+  layoutBoard(); setStep(0); renderToggles();
+}
+function setStep(i) {
+  S.step = i; const st = curStep(); S.tool = 'pen'; S.demo = null; S.missUntil = 0; S.skipArm = -1;
+  S.color = st.c; S.size = st.s;
+  if (!S.lv.free) prepStep(S.lv, i);
+  renderDots(); renderBubble(); renderPalette(); renderRef(); updateProgress(true);
+  say(st.say);
+}
+function renderDots() {
+  const n = S.lv.steps.length;
+  $('#dots').innerHTML = n < 2 ? '' : S.lv.steps.map((_, j) => `<span class="${j === S.step ? 'cur' : S.stepDone[j] ? 'ok' : ''}"></span>`).join('');
+}
+function renderBubble() {
+  const st = curStep(), n = S.lv.steps.length;
+  $('#stepNo').innerHTML = S.lv.free ? '🎨 自由画板' : `${st.t === 'line' ? (st.layer === 'sketch' ? '📝 草稿' : '✏️ 描线') : '🖍️ 涂色'} · 第 ${S.step + 1} 步，共 ${n} 步`;
+  $('#stepText').textContent = st.say;
+  $('#tip').hidden = !st.tip; $('#tip').textContent = st.tip ? '💡 ' + st.tip : '';
+  note('');
+  $('#prevBtn').disabled = S.step === 0; $('#prevBtn').hidden = !!S.lv.free;
+  $('#nextBtn').textContent = S.lv.free ? '画好了 🎉' : S.step === n - 1 ? '完成 🎉' : '下一步 ▶';
+  $('#nextBtn').classList.remove('glow');
+}
+function note(t, warn) { const el = $('#note'); el.textContent = t; el.className = warn ? 'warn' : ''; }
+function renderPalette() {
+  const st = curStep(), rec = $('#recBtn');
+  rec.hidden = !!S.lv.free; rec.querySelector('i').style.background = st.c;
+  rec.classList.toggle('sel', S.tool === 'pen' && S.color === st.c);
+  $('#pal').innerHTML = PALETTE.map(c => `<button class="sw${c === 'rainbow' ? ' rb' : ''}${S.tool === 'pen' && S.color === c ? ' sel' : ''}" data-c="${c}" style="${c === 'rainbow' ? '' : 'background:' + c}" aria-label="颜色"></button>`).join('');
+  let near = SIZES.reduce((a, b) => Math.abs(b - S.size) < Math.abs(a - S.size) ? b : a);
+  $('#sizes').innerHTML = SIZES.map(z => `<button class="sz${z === near ? ' sel' : ''}" data-z="${z}" aria-label="粗细"><i style="width:${Math.round(5 + z * .55)}px;height:${Math.round(5 + z * .55)}px"></i></button>`).join('');
+  $('#eraserBtn').classList.toggle('on', S.tool === 'eraser');
+}
+function renderToggles() {
+  $('#magicTog').classList.toggle('on', S.magic); $('#magnetTog').classList.toggle('on', S.magnet && !S.challenge);
+  $('#magnetTog').disabled = S.challenge;
+  $('#soundBtn').textContent = store.sound ? '🔊' : '🔇';
+}
+function updateProgress(silent) {
+  const st = curStep();
+  if (S.lv.free) { $('#progBar').style.width = S.strokes.length ? '100%' : '0'; return; }
+  const ev = evalStep(S.step); S._per = ev.per || [];
+  $('#progBar').style.width = Math.round(ev.cov * 100) + '%';
+  if (ev.cov >= thrOf(st)) {
+    if (!S.stepDone[S.step]) {
+      S.stepDone[S.step] = true; renderDots();
+      if (!silent) { chime(); const w = PRAISE[Math.floor(Math.random() * PRAISE.length)]; note(`${w} 点「${S.step === S.lv.steps.length - 1 ? '完成' : '下一步'}」继续`); say(w); }
+    }
+    $('#nextBtn').classList.add('glow');
+  } else $('#nextBtn').classList.remove('glow');
+}
+const PRAISE = ['画得真好！', '太棒啦！', '好漂亮！', '真厉害！', '画得真整齐！'];
+function afterStroke() { if (S.lv.free) { $('#progBar').style.width = '100%'; return; } updateProgress(false); }
+function goNext() {
+  audio(); const st = curStep();
+  if (S.lv.free) { if (!S.strokes.length) { note('先画点什么吧！', true); return; } return finish(); }
+  const ev = evalStep(S.step);
+  if (ev.cov < thrOf(st) && S.skipArm !== S.step) {
+    S.skipArm = S.step; S.missPts = ev.miss; S.missUntil = performance.now() + 3200;
+    note(ev.cov < .05 ? '这一步还没开始画哦～ 点 💡 可以看示范。' : '还差一点点！闪闪的地方还没画到。想跳过就再按一次。', true);
+    say(ev.cov < .05 ? '这一步还没开始画哦' : '还差一点点，闪闪的地方还没画到'); return;
+  }
+  pop();
+  if (S.step < S.lv.steps.length - 1) setStep(S.step + 1); else finish();
+}
+function undo() {
+  for (let k = S.strokes.length - 1; k >= 0; k--) if (S.strokes[k].step === S.step) { const s = S.strokes.splice(k, 1)[0]; renderLayer(s.layer); updateProgress(true); pop(); return; }
+  note('这一步还没有可以撤销的笔画。');
+}
+function clearStep() {
+  const ly = new Set(); S.strokes = S.strokes.filter(s => { if (s.step === S.step) { ly.add(s.layer); return false; } return true; });
+  ly.forEach(renderLayer); S.stepDone[S.step] = false; renderDots(); updateProgress(true);
+}
+
+// ================= 完成 =================
+function compose(size) {
+  const c = document.createElement('canvas'); c.width = c.height = size; const x = c.getContext('2d');
+  x.fillStyle = '#fffdf7'; x.fillRect(0, 0, size, size);
+  ['under', 'line', 'top'].forEach(n => x.drawImage(cv[n], 0, 0, size, size));
+  return c;
+}
+let lastArt = null;
+function finish() {
+  const lv = S.lv; S.finishing = true; S.demo = null; let stars = 0;
+  if (!lv.free) {
+    let sum = 0; lv.steps.forEach((_, i) => sum += evalStep(i).score);
+    const avg = sum / lv.steps.length; stars = avg >= .85 ? 3 : avg >= .6 ? 2 : 1;
+    const key = S.challenge ? 'chal' : 'stars'; store[key][lv.id] = Math.max(store[key][lv.id] || 0, stars); persist();
+  }
+  drawGuide(performance.now());
+  const hasSketch = S.strokes.some(s => s.layer === 'sketch');
+  if (hasSketch) { cv.sketch.style.opacity = 0; toast('草稿线完成了任务，悄悄地退场啦 ✨'); }
+  fanfare();
+  setTimeout(() => showFinish(stars), hasSketch ? 1500 : 450);
+}
+function showFinish(stars) {
+  const lv = S.lv, art = compose(1200); lastArt = art;
+  $('#fimg').src = art.toDataURL('image/jpeg', .9);
+  const small = compose(640);
+  gallery.unshift({ t: Date.now(), lv: lv.id, name: lv.name + (S.challenge ? '（挑战）' : ''), img: small.toDataURL('image/jpeg', .82) });
+  gallery = gallery.slice(0, 30); saveGallery();
+  const free = !!lv.free;
+  $('#fstars').innerHTML = free ? '🎨' : [0, 1, 2].map(k => `<span class="${k < stars ? 'on' : ''}" style="animation-delay:${.25 + k * .25}s">★</span>`).join('');
+  $('#ftitle').textContent = free ? '我的大作完成啦！' : stars === 3 ? (S.challenge ? '挑战成功，太厉害了！' : '太厉害了！') : stars === 2 ? '画得真棒！' : '画完啦！下次会更好！';
+  $('#lessonBox').hidden = free; $('#cmpBox').hidden = free;
+  if (!free) { $('#lt').textContent = lv.lesson[0]; $('#ltext').textContent = lv.lesson[1]; paintCanvas($('#fref'), lv, 120); }
+  $('#fChal').hidden = free || S.challenge;
+  const nxt = LEVELS[lv.idx + 1];
+  $('#fNext').hidden = free; $('#fNext').textContent = nxt ? `下一张：${nxt.icon} ${nxt.name} ▶` : '回到首页 ▶';
+  $('#finish').hidden = false; confetti();
+  setTimeout(() => say(free ? '画得真好，已经放进画廊啦！' : `今天学到：${lv.lesson[0]}。${lv.lesson[1]}`), 600);
+}
+async function shareCanvas(canvas, name) {
+  const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
+  const fname = `${name || '我的画'}.png`;
+  try {
+    const file = new File([blob], fname, { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: '我的画' }); return; }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fname; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  toast('图片已保存 💾');
+}
+function imgToCanvas(src) { return new Promise(res => { const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; c.getContext('2d').drawImage(im, 0, 0); res(c); }; im.src = src; }); }
+
+// ================= 首页 & 画廊 =================
+function starStr(n) { return '★'.repeat(n) + `<i>${'★'.repeat(3 - n)}</i>`; }
+function renderHome() {
+  const firstTodo = LEVELS.find(l => !store.stars[l.id]);
+  $('#chapters').innerHTML = CHAPTERS.map((ch, ci) => `
+    <section class="chap" style="--c:${ch.col}">
+      <h2><span class="pill">第 ${ci + 1} 章</span>${ch.name}<span class="sub">${ch.sub}</span></h2>
+      <div class="lvgrid">${LEVELS.filter(l => l.ch === ci).map(l => `
+        <button class="lvcard" data-lv="${l.idx}">
+          ${l === firstTodo ? '<span class="go">从这里开始</span>' : ''}
+          ${store.chal[l.id] ? '<span class="medal" title="挑战成功">🏅</span>' : ''}
+          <canvas data-thumb="${l.idx}"></canvas>
+          <div class="nm"><span>${l.icon} ${l.name}</span></div>
+          <div class="meta"><span>${l.steps.length} 小步</span><span class="stars">${starStr(store.stars[l.id] || 0)}</span></div>
+        </button>`).join('')}</div>
+    </section>`).join('');
+  requestAnimationFrame(() => document.querySelectorAll('[data-thumb]').forEach(c => paintCanvas(c, LEVELS[+c.dataset.thumb], c.getBoundingClientRect().width || 180)));
+}
+function goHome() {
+  if (window.speechSynthesis) speechSynthesis.cancel();
+  $('#finish').hidden = true; $('#studio').hidden = true; $('#home').hidden = false; S.lv = null; renderHome();
+}
+function renderGallery() {
+  $('#ggrid').innerHTML = gallery.length ? gallery.map((g, i) => `<button class="gitem" data-g="${i}"><img src="${g.img}" alt=""><div>${g.name}</div><div>${new Date(g.t).toLocaleDateString('zh-CN')}</div></button>`).join('')
+    : '<div class="gempty" style="grid-column:1/-1">画廊还是空的～<br>画完一张画，就会自动挂到这里。</div>';
+}
+let viewIdx = -1;
+
+// ================= 声音 =================
+let AC = null;
+function audio() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } if (AC && AC.state === 'suspended') AC.resume(); return AC; }
+function tone(fq, dur, type = 'sine', vol = .12, delay = 0) {
+  if (!store.sound) return; const a = audio(); if (!a) return;
+  const t = a.currentTime + delay, o = a.createOscillator(), g = a.createGain();
+  o.type = type; o.frequency.value = fq; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .015); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + .05);
+}
+const pop = () => tone(720, .08, 'sine', .08);
+const chime = () => [784, 1047, 1319].forEach((q, i) => tone(q, .35, 'triangle', .1, i * .09));
+const fanfare = () => [523, 659, 784, 1047, 784, 1047, 1319].forEach((q, i) => tone(q, .3, 'triangle', .1, i * .11));
+let zhVoice = null;
+function pickVoice() { if (!window.speechSynthesis) return; const vs = speechSynthesis.getVoices(); zhVoice = vs.find(v => /zh[-_]CN/i.test(v.lang) && /Tingting|婷婷|Xiaoxiao|晓晓|Yaoyao/i.test(v.name)) || vs.find(v => /zh[-_]CN/i.test(v.lang)) || vs.find(v => /^zh/i.test(v.lang)) || null; }
+if (window.speechSynthesis) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+function say(text) {
+  if (!store.sound || !window.speechSynthesis || !text) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text.replace(/[「」—…]/g, '，').replace(/[\u{1F300}-\u{1FAFF}☀-➿️]/gu, ''));
+  u.lang = 'zh-CN'; u.rate = .95; u.pitch = 1.12; if (zhVoice) u.voice = zhVoice; speechSynthesis.speak(u);
+}
+
+// ================= 小特效 =================
+let toastT = 0;
+function toast(t) { const el = $('#toast'); el.textContent = t; el.style.opacity = 1; clearTimeout(toastT); toastT = setTimeout(() => el.style.opacity = 0, 2600); }
+function confetti() {
+  const c = $('#confetti'); c.hidden = false; const dpr = Math.min(2, window.devicePixelRatio || 1);
+  c.width = innerWidth * dpr; c.height = innerHeight * dpr; const x = c.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const cols = ['#ff6b6b', '#ffb648', '#ffd23f', '#7fcf6f', '#4fb6e3', '#b48cf0', '#ff8fb1'];
+  const ps = Array.from({ length: 120 }, () => ({ x: innerWidth / 2 + (Math.random() - .5) * 200, y: innerHeight * .35, vx: (Math.random() - .5) * 14, vy: -Math.random() * 14 - 4, r: Math.random() * 6 + 4, a: Math.random() * 6, va: (Math.random() - .5) * .4, c: cols[Math.floor(Math.random() * cols.length)] }));
+  const t0 = performance.now();
+  (function fr(now) {
+    x.clearRect(0, 0, innerWidth, innerHeight);
+    ps.forEach(p => { p.vy += .35; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.a += p.va; x.save(); x.translate(p.x, p.y); x.rotate(p.a); x.fillStyle = p.c; x.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2); x.restore(); });
+    if (now - t0 < 3200) requestAnimationFrame(fr); else c.hidden = true;
+  })(t0);
+}
+(function paper() {
+  const c = document.createElement('canvas'); c.width = c.height = 160; const x = c.getContext('2d'), im = x.createImageData(160, 160);
+  for (let i = 0; i < im.data.length; i += 4) { const v = Math.random() < .5 ? 255 : 150; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = Math.random() < .55 ? 7 : 0; }
+  x.putImageData(im, 0, 0); document.documentElement.style.setProperty('--paper', `url(${c.toDataURL()})`);
+})();
+
+// ================= 绑定按钮 =================
+$('#chapters').addEventListener('click', e => { const b = e.target.closest('[data-lv]'); if (b) { audio(); openLevel(LEVELS[+b.dataset.lv]); } });
+$('#freeBtn').onclick = () => { audio(); openLevel(FREE); };
+$('#galBtn').onclick = () => { renderGallery(); $('#gallery').hidden = false; };
+$('#gClose').onclick = () => { $('#gallery').hidden = true; };
+$('#ggrid').addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (!b) return; viewIdx = +b.dataset.g; $('#vimg').src = gallery[viewIdx].img; $('#viewer').hidden = false; });
+$('#vClose').onclick = () => { $('#viewer').hidden = true; };
+$('#vSave').onclick = async () => { const g = gallery[viewIdx]; if (g) shareCanvas(await imgToCanvas(g.img), g.name); };
+$('#vDel').onclick = () => { if (viewIdx < 0) return; gallery.splice(viewIdx, 1); saveGallery(); $('#viewer').hidden = true; renderGallery(); };
+$('#homeBtn').onclick = goHome;
+$('#nextBtn').onclick = goNext;
+$('#prevBtn').onclick = () => { if (S.step > 0) { pop(); setStep(S.step - 1); } };
+$('#demoBtn').onclick = () => { audio(); if (S.lv && !S.lv.free) { S.demo = { t0: performance.now() }; say(curStep().say); } };
+$('#soundBtn').onclick = () => { store.sound = !store.sound; persist(); renderToggles(); if (!store.sound && window.speechSynthesis) speechSynthesis.cancel(); else pop(); };
+$('#recBtn').onclick = () => { S.tool = 'pen'; S.color = curStep().c; pop(); renderPalette(); };
+$('#pal').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (!b) return; S.tool = 'pen'; S.color = b.dataset.c; pop(); renderPalette(); });
+$('#sizes').addEventListener('click', e => { const b = e.target.closest('[data-z]'); if (!b) return; S.size = +b.dataset.z; pop(); renderPalette(); });
+$('#eraserBtn').onclick = () => { S.tool = S.tool === 'eraser' ? 'pen' : 'eraser'; pop(); renderPalette(); };
+$('#undoBtn').onclick = undo;
+$('#clearBtn').onclick = () => { if (S.strokes.some(s => s.step === S.step)) { clearStep(); pop(); note('这一步清空啦，重新画吧！'); } };
+$('#magicTog').onclick = () => { S.magic = !S.magic; renderToggles(); toast(S.magic ? '🪄 魔法边框打开：颜色不会涂出去' : '🪄 魔法边框关掉了：小心别涂出边哦！'); };
+$('#magnetTog').onclick = () => { if (S.challenge) return; S.magnet = !S.magnet; renderToggles(); toast(S.magnet ? '🧲 磁力笔打开：线条会被吸到虚线上' : '🧲 磁力笔关掉了：全靠自己的小手啦！'); };
+$('#fSave').onclick = () => { if (lastArt) shareCanvas(lastArt, S.lv ? S.lv.name : '我的画'); };
+$('#fAgain').onclick = () => { const lv = S.lv, ch = S.challenge; $('#finish').hidden = true; openLevel(lv, { challenge: ch }); };
+$('#fChal').onclick = () => { const lv = S.lv; $('#finish').hidden = true; openLevel(lv, { challenge: true }); toast('🌟 挑战模式：没有虚线，看着样子画！'); };
+$('#fHome').onclick = goHome;
+$('#fNext').onclick = () => { const n = LEVELS[S.lv.idx + 1]; $('#finish').hidden = true; if (n) openLevel(n); else goHome(); };
+document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 'z' && S.lv) { e.preventDefault(); undo(); } });
+let rT = 0;
+window.addEventListener('resize', () => { clearTimeout(rT); rT = setTimeout(() => { if (S.lv && !$('#studio').hidden) layoutBoard(); else if (!$('#home').hidden) renderHome(); }, 120); });
+
+renderHome();
+requestAnimationFrame(loop);
+window.LP = { S, LEVELS, evalStep, prepStep, setStep, VERSION };
+</script>
+</body>
+</html>
