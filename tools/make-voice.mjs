@@ -56,4 +56,7 @@ if (args.has('--clean')) {
   const keep = new Set(lines.map(t => vhash(t) + '.mp3'));
   for (const f of fs.readdirSync(outDir)) if (f.endsWith('.mp3') && !keep.has(f)) { fs.unlinkSync(path.join(outDir, f)); console.log('  removed', f); }
 }
+// 离线缓存清单：sw.js 和页面按它把所有语音存进缓存
+const files = lines.map(vhash).filter(h => fs.existsSync(path.join(outDir, h + '.mp3')));
+fs.writeFileSync(path.join(outDir, 'list.json'), JSON.stringify({ files }) + '\n');
 console.log(`Done: ${lines.length} lines, ${made} new clip(s), ${failed} failed.`);
